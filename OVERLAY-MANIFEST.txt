@@ -1,0 +1,16 @@
+Cricket AI V1.3.3 compatibility fix
+
+REPLACE:
+  backend/services/nl2sql.py
+
+This patch moves the player-team association matcher ahead of the generic
+team-list matcher. A singular question such as "Which team does V Kohli
+belong to in IPL?" was previously mistaken for a request to list every team
+because the broad "which team ... in" pattern matched first.
+
+The player-team query remains data-backed and checks both batting_team /
+batter and bowling_team / bowler appearances, preserving the competition
+filter and most-recently-recorded ordering.
+
+No .env, .venv, databases, imported datasets, logs, Qdrant data, or Ollama
+models are included or modified.

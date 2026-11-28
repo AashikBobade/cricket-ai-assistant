@@ -1,0 +1,38 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local data, models and logs
+/data/
+/models/
+/logs/
+backup*/
+**/backup*/
+*.duckdb
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Archives and temporary files
+*.zip
+*.bak
+*.tmp
+
+# Editors and operating system
+.DS_Store
+.vscode/
+.idea/

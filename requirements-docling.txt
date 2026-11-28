@@ -1,0 +1,2 @@
+# Install after requirements.txt. Docling supports Apple Silicon arm64.
+docling>=2.0,<3

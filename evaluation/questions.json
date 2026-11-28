@@ -1,0 +1,5 @@
+[
+  {"id":"sql-01","mode":"quick","question":"How many rows are in the deliveries table?","expected_route":"sql"},
+  {"id":"rag-01","mode":"quick","question":"Summarise the uploaded cricket playing conditions document.","expected_route":"rag"},
+  {"id":"hybrid-01","mode":"deep","question":"Compare the top run scorers in the dataset with the batting guidance in the uploaded documents.","expected_route":"hybrid"}
+]
