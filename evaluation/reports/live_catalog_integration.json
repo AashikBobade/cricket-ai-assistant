@@ -1,0 +1,275 @@
+{
+  "stage": "live_duckdb_integration",
+  "passed": true,
+  "database": {
+    "database_path": "/Users/aashik/Downloads/universal-ai-assistant/data/cricket/cricket_catalog.duckdb",
+    "tables": [
+      "deliveries_all",
+      "matches_all"
+    ],
+    "match_rows": 1373,
+    "delivery_rows": 324752,
+    "competitions": [
+      "Indian Premier League",
+      "SA20"
+    ],
+    "season_count": 23,
+    "ipl_competition_label": "Indian Premier League",
+    "observed_franchise_remaps": [
+      {
+        "canonical": "Royal Challengers Bengaluru",
+        "observed_aliases": [
+          "Royal Challengers Bengaluru",
+          "Royal Challengers Bangalore"
+        ]
+      },
+      {
+        "canonical": "Delhi Capitals",
+        "observed_aliases": [
+          "Delhi Capitals",
+          "Delhi Daredevils"
+        ]
+      },
+      {
+        "canonical": "Punjab Kings",
+        "observed_aliases": [
+          "Punjab Kings",
+          "Kings XI Punjab"
+        ]
+      },
+      {
+        "canonical": "Rising Pune Supergiant",
+        "observed_aliases": [
+          "Rising Pune Supergiant",
+          "Rising Pune Supergiants"
+        ]
+      }
+    ],
+    "sample_player_used": "AB de Villiers"
+  },
+  "checks": [
+    {
+      "name": "IPL canonical team count/list parity",
+      "passed": true,
+      "team_count": 15,
+      "listed_count": 15
+    },
+    {
+      "name": "Historical IPL aliases canonicalized",
+      "passed": true,
+      "remap_groups_observed": 4
+    },
+    {
+      "name": "IPL exact competition filter",
+      "passed": true,
+      "compiled_count": 1243,
+      "direct_count": 1243
+    },
+    {
+      "name": "Imported competition inventory",
+      "passed": true,
+      "expected_competitions": 2,
+      "returned_competitions": 2
+    },
+    {
+      "name": "Source DuckDB file unchanged",
+      "passed": true,
+      "sha256_before": "4293b3b09a6c786fae7278e60c522b3eb14d3734876c24722cad6be133c31ba7",
+      "sha256_after": "4293b3b09a6c786fae7278e60c522b3eb14d3734876c24722cad6be133c31ba7"
+    }
+  ],
+  "query_cases": [
+    {
+      "question": "How many teams are there in IPL?",
+      "operation": "team_count",
+      "competition": "Indian Premier League",
+      "entity": null,
+      "sql": "SELECT COUNT(DISTINCT team) AS team_count FROM (SELECT CASE WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('chennai super kings', 'csk') THEN 'Chennai Super Kings' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('dcg', 'deccan', 'deccan chargers') THEN 'Deccan Chargers' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('dc', 'dd', 'delhi capitals', 'delhi daredevils') THEN 'Delhi Capitals' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('gl', 'gujarat lions') THEN 'Gujarat Lions' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('gt', 'gujarat titans') THEN 'Gujarat Titans' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('kochi tuskers', 'kochi tuskers kerala', 'ktk') THEN 'Kochi Tuskers Kerala' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('kkr', 'kolkata knight riders') THEN 'Kolkata Knight Riders' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('lsg', 'lucknow super giants') THEN 'Lucknow Super Giants' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('mi', 'mumbai indians') THEN 'Mumbai Indians' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('pune warriors', 'pune warriors india', 'pwi') THEN 'Pune Warriors' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('kings xi punjab', 'kxip', 'pbks', 'punjab kings') THEN 'Punjab Kings' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('rajasthan royals', 'rr') THEN 'Rajasthan Royals' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('rising pune supergiant', 'rising pune supergiants', 'rps') THEN 'Rising Pune Supergiant' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('bangalore', 'bengaluru', 'rcb', 'royal challengers bangalore', 'royal challengers bengaluru') THEN 'Royal Challengers Bengaluru' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('srh', 'sunrisers hyderabad') THEN 'Sunrisers Hyderabad' ELSE team1 END AS team, competition, season, match_type FROM matches UNION ALL SELECT CASE WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('chennai super kings', 'csk') THEN 'Chennai Super Kings' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('dcg', 'deccan', 'deccan chargers') THEN 'Deccan Chargers' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('dc', 'dd', 'delhi capitals', 'delhi daredevils') THEN 'Delhi Capitals' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('gl', 'gujarat lions') THEN 'Gujarat Lions' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('gt', 'gujarat titans') THEN 'Gujarat Titans' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('kochi tuskers', 'kochi tuskers kerala', 'ktk') THEN 'Kochi Tuskers Kerala' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('kkr', 'kolkata knight riders') THEN 'Kolkata Knight Riders' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('lsg', 'lucknow super giants') THEN 'Lucknow Super Giants' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('mi', 'mumbai indians') THEN 'Mumbai Indians' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('pune warriors', 'pune warriors india', 'pwi') THEN 'Pune Warriors' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('kings xi punjab', 'kxip', 'pbks', 'punjab kings') THEN 'Punjab Kings' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('rajasthan royals', 'rr') THEN 'Rajasthan Royals' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('rising pune supergiant', 'rising pune supergiants', 'rps') THEN 'Rising Pune Supergiant' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('bangalore', 'bengaluru', 'rcb', 'royal challengers bangalore', 'royal challengers bengaluru') THEN 'Royal Challengers Bengaluru' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('srh', 'sunrisers hyderabad') THEN 'Sunrisers Hyderabad' ELSE team2 END AS team, competition, season, match_type FROM matches) AS team_rows WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND team IS NOT NULL AND TRIM(CAST(team AS VARCHAR)) <> ''",
+      "row_count": 1,
+      "rows": [
+        {
+          "team_count": 15
+        }
+      ]
+    },
+    {
+      "question": "List all teams in IPL",
+      "operation": "team_list",
+      "competition": "Indian Premier League",
+      "entity": null,
+      "sql": "SELECT DISTINCT team FROM (SELECT CASE WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('chennai super kings', 'csk') THEN 'Chennai Super Kings' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('dcg', 'deccan', 'deccan chargers') THEN 'Deccan Chargers' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('dc', 'dd', 'delhi capitals', 'delhi daredevils') THEN 'Delhi Capitals' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('gl', 'gujarat lions') THEN 'Gujarat Lions' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('gt', 'gujarat titans') THEN 'Gujarat Titans' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('kochi tuskers', 'kochi tuskers kerala', 'ktk') THEN 'Kochi Tuskers Kerala' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('kkr', 'kolkata knight riders') THEN 'Kolkata Knight Riders' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('lsg', 'lucknow super giants') THEN 'Lucknow Super Giants' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('mi', 'mumbai indians') THEN 'Mumbai Indians' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('pune warriors', 'pune warriors india', 'pwi') THEN 'Pune Warriors' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('kings xi punjab', 'kxip', 'pbks', 'punjab kings') THEN 'Punjab Kings' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('rajasthan royals', 'rr') THEN 'Rajasthan Royals' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('rising pune supergiant', 'rising pune supergiants', 'rps') THEN 'Rising Pune Supergiant' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('bangalore', 'bengaluru', 'rcb', 'royal challengers bangalore', 'royal challengers bengaluru') THEN 'Royal Challengers Bengaluru' WHEN LOWER(TRIM(CAST(team1 AS VARCHAR))) IN ('srh', 'sunrisers hyderabad') THEN 'Sunrisers Hyderabad' ELSE team1 END AS team, competition, season, match_type FROM matches UNION ALL SELECT CASE WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('chennai super kings', 'csk') THEN 'Chennai Super Kings' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('dcg', 'deccan', 'deccan chargers') THEN 'Deccan Chargers' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('dc', 'dd', 'delhi capitals', 'delhi daredevils') THEN 'Delhi Capitals' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('gl', 'gujarat lions') THEN 'Gujarat Lions' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('gt', 'gujarat titans') THEN 'Gujarat Titans' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('kochi tuskers', 'kochi tuskers kerala', 'ktk') THEN 'Kochi Tuskers Kerala' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('kkr', 'kolkata knight riders') THEN 'Kolkata Knight Riders' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('lsg', 'lucknow super giants') THEN 'Lucknow Super Giants' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('mi', 'mumbai indians') THEN 'Mumbai Indians' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('pune warriors', 'pune warriors india', 'pwi') THEN 'Pune Warriors' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('kings xi punjab', 'kxip', 'pbks', 'punjab kings') THEN 'Punjab Kings' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('rajasthan royals', 'rr') THEN 'Rajasthan Royals' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('rising pune supergiant', 'rising pune supergiants', 'rps') THEN 'Rising Pune Supergiant' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('bangalore', 'bengaluru', 'rcb', 'royal challengers bangalore', 'royal challengers bengaluru') THEN 'Royal Challengers Bengaluru' WHEN LOWER(TRIM(CAST(team2 AS VARCHAR))) IN ('srh', 'sunrisers hyderabad') THEN 'Sunrisers Hyderabad' ELSE team2 END AS team, competition, season, match_type FROM matches) AS team_rows WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND team IS NOT NULL AND TRIM(CAST(team AS VARCHAR)) <> '' ORDER BY team LIMIT 200",
+      "row_count": 15,
+      "rows": [
+        {
+          "team": "Chennai Super Kings"
+        },
+        {
+          "team": "Deccan Chargers"
+        },
+        {
+          "team": "Delhi Capitals"
+        },
+        {
+          "team": "Gujarat Lions"
+        },
+        {
+          "team": "Gujarat Titans"
+        },
+        {
+          "team": "Kochi Tuskers Kerala"
+        },
+        {
+          "team": "Kolkata Knight Riders"
+        },
+        {
+          "team": "Lucknow Super Giants"
+        },
+        {
+          "team": "Mumbai Indians"
+        },
+        {
+          "team": "Pune Warriors"
+        },
+        {
+          "team": "Punjab Kings"
+        },
+        {
+          "team": "Rajasthan Royals"
+        },
+        {
+          "team": "Rising Pune Supergiant"
+        },
+        {
+          "team": "Royal Challengers Bengaluru"
+        },
+        {
+          "team": "Sunrisers Hyderabad"
+        }
+      ]
+    },
+    {
+      "question": "How many matches were played in IPL?",
+      "operation": "match_count",
+      "competition": "Indian Premier League",
+      "entity": null,
+      "sql": "SELECT COUNT(*) AS total_matches FROM matches WHERE 1=1 AND competition ILIKE 'Indian Premier League'",
+      "row_count": 1,
+      "rows": [
+        {
+          "total_matches": 1243
+        }
+      ]
+    },
+    {
+      "question": "Who scored the most runs in IPL?",
+      "operation": "rank_players",
+      "competition": "Indian Premier League",
+      "entity": null,
+      "sql": "SELECT batter AS player_name, SUM(batter_runs) AS total_runs FROM deliveries WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND batter IS NOT NULL GROUP BY batter ORDER BY total_runs DESC NULLS LAST, batter ASC LIMIT 1 OFFSET 0",
+      "row_count": 1,
+      "rows": [
+        {
+          "player_name": "V Kohli",
+          "total_runs": 9346
+        }
+      ]
+    },
+    {
+      "question": "Who scored the 2nd highest runs in IPL?",
+      "operation": "rank_players",
+      "competition": "Indian Premier League",
+      "entity": null,
+      "sql": "SELECT batter AS player_name, SUM(batter_runs) AS total_runs FROM deliveries WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND batter IS NOT NULL GROUP BY batter ORDER BY total_runs DESC NULLS LAST, batter ASC LIMIT 1 OFFSET 1",
+      "row_count": 1,
+      "rows": [
+        {
+          "player_name": "RG Sharma",
+          "total_runs": 7331
+        }
+      ]
+    },
+    {
+      "question": "Who is the highest wicket taker in IPL?",
+      "operation": "rank_players",
+      "competition": "Indian Premier League",
+      "entity": null,
+      "sql": "SELECT bowler AS player_name, SUM(bowler_wickets) AS total_wickets FROM deliveries WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND bowler IS NOT NULL GROUP BY bowler ORDER BY total_wickets DESC NULLS LAST, bowler ASC LIMIT 1 OFFSET 0",
+      "row_count": 1,
+      "rows": [
+        {
+          "player_name": "YS Chahal",
+          "total_wickets": 233
+        }
+      ]
+    },
+    {
+      "question": "How many runs has AB de Villiers scored in IPL?",
+      "operation": "player_runs",
+      "competition": "Indian Premier League",
+      "entity": "AB de Villiers",
+      "sql": "SELECT SUM(batter_runs) AS total_runs FROM deliveries WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND batter ILIKE 'AB de Villiers'",
+      "row_count": 1,
+      "rows": [
+        {
+          "total_runs": 5181
+        }
+      ]
+    },
+    {
+      "question": "How many matches has AB de Villiers played in IPL?",
+      "operation": "player_matches",
+      "competition": "Indian Premier League",
+      "entity": "AB de Villiers",
+      "sql": "SELECT COUNT(DISTINCT CAST(dataset_id AS VARCHAR) || ':' || CAST(match_id AS VARCHAR)) AS matches_played FROM deliveries WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND (batter ILIKE 'AB de Villiers' OR bowler ILIKE 'AB de Villiers')",
+      "row_count": 1,
+      "rows": [
+        {
+          "matches_played": 170
+        }
+      ]
+    },
+    {
+      "question": "Which team did AB de Villiers represent in IPL?",
+      "operation": "player_teams",
+      "competition": "Indian Premier League",
+      "entity": "AB de Villiers",
+      "sql": "WITH player_teams AS (SELECT dataset_id, match_id, match_date, batting_team AS team FROM deliveries WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND batter ILIKE 'AB de Villiers' UNION ALL SELECT dataset_id, match_id, match_date, bowling_team AS team FROM deliveries WHERE 1=1 AND competition ILIKE 'Indian Premier League' AND bowler ILIKE 'AB de Villiers') SELECT team, COUNT(DISTINCT CAST(dataset_id AS VARCHAR) || ':' || CAST(match_id AS VARCHAR)) AS matches_played, MAX(CAST(match_date AS VARCHAR)) AS last_seen FROM player_teams WHERE team IS NOT NULL AND TRIM(CAST(team AS VARCHAR)) <> '' GROUP BY team ORDER BY last_seen DESC NULLS LAST, matches_played DESC, team LIMIT 50",
+      "row_count": 2,
+      "rows": [
+        {
+          "team": "Royal Challengers Bangalore",
+          "matches_played": 144,
+          "last_seen": "2021-10-11"
+        },
+        {
+          "team": "Delhi Daredevils",
+          "matches_played": 26,
+          "last_seen": "2010-04-13"
+        }
+      ]
+    },
+    {
+      "question": "List all competitions in the imported dataset",
+      "operation": "competition_list",
+      "sql": "SELECT competition, COUNT(*) AS match_count FROM matches WHERE competition IS NOT NULL AND TRIM(CAST(competition AS VARCHAR)) <> '' GROUP BY competition ORDER BY match_count DESC, competition ASC LIMIT 200",
+      "row_count": 2,
+      "rows": [
+        {
+          "competition": "Indian Premier League",
+          "match_count": 1243
+        },
+        {
+          "competition": "SA20",
+          "match_count": 130
+        }
+      ]
+    }
+  ],
+  "warnings": [],
+  "failures": [],
+  "safety": {
+    "source_database_attached_read_only": true,
+    "views_created_in_memory_only": true,
+    "source_database_hash_unchanged": true
+  }
+}

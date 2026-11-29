@@ -1,0 +1,4337 @@
+{
+  "schema_version": 1,
+  "benchmark_name": "Cricket AI Query Planning Benchmark",
+  "case_count": 250,
+  "distribution": {
+    "sql": 100,
+    "rag": 70,
+    "terminology": 20,
+    "followup": 40,
+    "ambiguity": 20
+  },
+  "scope_note": "This offline benchmark evaluates route/operation/slot extraction and follow-up state. It does not claim SQL result accuracy, vector recall or LLM answer quality; those are separate integration evaluation stages.",
+  "cases": [
+    {
+      "id": "SQL-001",
+      "category": "sql",
+      "question": "How many runs has Rohit Sharma scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "RG Sharma",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-002",
+      "category": "sql",
+      "question": "How many runs has Virat Kohli scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-003",
+      "category": "sql",
+      "question": "How many runs has Shikhar Dhawan scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "S Dhawan",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-004",
+      "category": "sql",
+      "question": "How many runs has KL Rahul scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "KL Rahul",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-005",
+      "category": "sql",
+      "question": "How many runs has MS Dhoni scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "MS Dhoni",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-006",
+      "category": "sql",
+      "question": "How many runs has Suresh Raina scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "SK Raina",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-007",
+      "category": "sql",
+      "question": "How many runs has David Warner scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "DA Warner",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-008",
+      "category": "sql",
+      "question": "How many runs has AB de Villiers scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "AB de Villiers",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-009",
+      "category": "sql",
+      "question": "How many runs has Chris Gayle scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "CH Gayle",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-010",
+      "category": "sql",
+      "question": "How many runs has Shane Watson scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "SR Watson",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-011",
+      "category": "sql",
+      "question": "How many runs has Ajinkya Rahane scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "AM Rahane",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-012",
+      "category": "sql",
+      "question": "How many runs has Ambati Rayudu scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "AT Rayudu",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-013",
+      "category": "sql",
+      "question": "How many runs has Faf du Plessis scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "F du Plessis",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-014",
+      "category": "sql",
+      "question": "How many runs has Suryakumar Yadav scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "SA Yadav",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-015",
+      "category": "sql",
+      "question": "How many runs has Hardik Pandya scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "HH Pandya",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-016",
+      "category": "sql",
+      "question": "How many runs has Krunal Pandya scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "KH Pandya",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-017",
+      "category": "sql",
+      "question": "How many runs has Rishabh Pant scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "RR Pant",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-018",
+      "category": "sql",
+      "question": "How many runs has Sanju Samson scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "SV Samson",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-019",
+      "category": "sql",
+      "question": "How many runs has Jos Buttler scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "JC Buttler",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-020",
+      "category": "sql",
+      "question": "How many runs has Kieron Pollard scored in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "KA Pollard",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-021",
+      "category": "sql",
+      "question": "How many matches has Rohit Sharma played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "RG Sharma",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-022",
+      "category": "sql",
+      "question": "How many matches has Virat Kohli played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-023",
+      "category": "sql",
+      "question": "How many matches has Shikhar Dhawan played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "S Dhawan",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-024",
+      "category": "sql",
+      "question": "How many matches has KL Rahul played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "KL Rahul",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-025",
+      "category": "sql",
+      "question": "How many matches has MS Dhoni played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "MS Dhoni",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-026",
+      "category": "sql",
+      "question": "How many matches has Suresh Raina played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "SK Raina",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-027",
+      "category": "sql",
+      "question": "How many matches has David Warner played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "DA Warner",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-028",
+      "category": "sql",
+      "question": "How many matches has AB de Villiers played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "AB de Villiers",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-029",
+      "category": "sql",
+      "question": "How many matches has Chris Gayle played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "CH Gayle",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-030",
+      "category": "sql",
+      "question": "How many matches has Shane Watson played in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "SR Watson",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-031",
+      "category": "sql",
+      "question": "How many wickets has Ajinkya Rahane taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "AM Rahane",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-032",
+      "category": "sql",
+      "question": "How many wickets has Ambati Rayudu taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "AT Rayudu",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-033",
+      "category": "sql",
+      "question": "How many wickets has Faf du Plessis taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "F du Plessis",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-034",
+      "category": "sql",
+      "question": "How many wickets has Suryakumar Yadav taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "SA Yadav",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-035",
+      "category": "sql",
+      "question": "How many wickets has Hardik Pandya taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "HH Pandya",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-036",
+      "category": "sql",
+      "question": "How many wickets has Krunal Pandya taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "KH Pandya",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-037",
+      "category": "sql",
+      "question": "How many wickets has Rishabh Pant taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "RR Pant",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-038",
+      "category": "sql",
+      "question": "How many wickets has Sanju Samson taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "SV Samson",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-039",
+      "category": "sql",
+      "question": "How many wickets has Jos Buttler taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "JC Buttler",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-040",
+      "category": "sql",
+      "question": "How many wickets has Kieron Pollard taken in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "KA Pollard",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-041",
+      "category": "sql",
+      "question": "Who is the first highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1
+      }
+    },
+    {
+      "id": "SQL-042",
+      "category": "sql",
+      "question": "Who is the second highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 2
+      }
+    },
+    {
+      "id": "SQL-043",
+      "category": "sql",
+      "question": "Who is the third highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 3
+      }
+    },
+    {
+      "id": "SQL-044",
+      "category": "sql",
+      "question": "Who is the fourth highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 4
+      }
+    },
+    {
+      "id": "SQL-045",
+      "category": "sql",
+      "question": "Who is the fifth highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 5
+      }
+    },
+    {
+      "id": "SQL-046",
+      "category": "sql",
+      "question": "Who is the 6th highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 6
+      }
+    },
+    {
+      "id": "SQL-047",
+      "category": "sql",
+      "question": "Who is the 7th highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 7
+      }
+    },
+    {
+      "id": "SQL-048",
+      "category": "sql",
+      "question": "Who is the 8th highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 8
+      }
+    },
+    {
+      "id": "SQL-049",
+      "category": "sql",
+      "question": "Who is the 9th highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 9
+      }
+    },
+    {
+      "id": "SQL-050",
+      "category": "sql",
+      "question": "Who is the 10th highest run scorer in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 10
+      }
+    },
+    {
+      "id": "SQL-051",
+      "category": "sql",
+      "question": "Who is the first highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1
+      }
+    },
+    {
+      "id": "SQL-052",
+      "category": "sql",
+      "question": "Who is the second highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 2
+      }
+    },
+    {
+      "id": "SQL-053",
+      "category": "sql",
+      "question": "Who is the third highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 3
+      }
+    },
+    {
+      "id": "SQL-054",
+      "category": "sql",
+      "question": "Who is the fourth highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 4
+      }
+    },
+    {
+      "id": "SQL-055",
+      "category": "sql",
+      "question": "Who is the fifth highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 5
+      }
+    },
+    {
+      "id": "SQL-056",
+      "category": "sql",
+      "question": "Who is the 6th highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 6
+      }
+    },
+    {
+      "id": "SQL-057",
+      "category": "sql",
+      "question": "Who is the 7th highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 7
+      }
+    },
+    {
+      "id": "SQL-058",
+      "category": "sql",
+      "question": "Who is the 8th highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 8
+      }
+    },
+    {
+      "id": "SQL-059",
+      "category": "sql",
+      "question": "Who is the 9th highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 9
+      }
+    },
+    {
+      "id": "SQL-060",
+      "category": "sql",
+      "question": "Who is the 10th highest wicket taker in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 10
+      }
+    },
+    {
+      "id": "SQL-061",
+      "category": "sql",
+      "question": "List the top 3 run scorers in IPL.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 3
+      }
+    },
+    {
+      "id": "SQL-062",
+      "category": "sql",
+      "question": "List the top 5 run scorers in IPL.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 5
+      }
+    },
+    {
+      "id": "SQL-063",
+      "category": "sql",
+      "question": "List the top 7 run scorers in IPL.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 7
+      }
+    },
+    {
+      "id": "SQL-064",
+      "category": "sql",
+      "question": "List the top 10 run scorers in IPL.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 10
+      }
+    },
+    {
+      "id": "SQL-065",
+      "category": "sql",
+      "question": "List the top 4 run scorers in IPL.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 4
+      }
+    },
+    {
+      "id": "SQL-066",
+      "category": "sql",
+      "question": "Show the top 3 wicket takers in SA20.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1,
+        "limit": 3
+      }
+    },
+    {
+      "id": "SQL-067",
+      "category": "sql",
+      "question": "Show the top 5 wicket takers in SA20.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1,
+        "limit": 5
+      }
+    },
+    {
+      "id": "SQL-068",
+      "category": "sql",
+      "question": "Show the top 7 wicket takers in SA20.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1,
+        "limit": 7
+      }
+    },
+    {
+      "id": "SQL-069",
+      "category": "sql",
+      "question": "Show the top 10 wicket takers in SA20.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1,
+        "limit": 10
+      }
+    },
+    {
+      "id": "SQL-070",
+      "category": "sql",
+      "question": "Show the top 4 wicket takers in SA20.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1,
+        "limit": 4
+      }
+    },
+    {
+      "id": "SQL-071",
+      "category": "sql",
+      "question": "How many teams are there in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "team_count",
+        "metric": "distinct_team_names",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-072",
+      "category": "sql",
+      "question": "Count the teams in the Indian Premier League.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_count",
+        "metric": "distinct_team_names",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-073",
+      "category": "sql",
+      "question": "What is the number of franchises in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "team_count",
+        "metric": "distinct_team_names",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-074",
+      "category": "sql",
+      "question": "List all team names in IPL.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-075",
+      "category": "sql",
+      "question": "Tell me the names of all teams in the Indian Premier League.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-076",
+      "category": "sql",
+      "question": "Show all distinct franchises in IPL.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-077",
+      "category": "sql",
+      "question": "How many matches are in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "match_count",
+        "metric": "matches",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-078",
+      "category": "sql",
+      "question": "What is the total number of matches in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "match_count",
+        "metric": "matches",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-079",
+      "category": "sql",
+      "question": "Which team won the most matches in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "team_wins",
+        "metric": "wins",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-080",
+      "category": "sql",
+      "question": "Which team has the most wins in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "team_wins",
+        "metric": "wins",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-081",
+      "category": "sql",
+      "question": "Which tournaments are represented in the imported dataset?",
+      "expected": {
+        "route": "sql",
+        "operation": "competition_list",
+        "metric": "match_count_by_competition"
+      }
+    },
+    {
+      "id": "SQL-082",
+      "category": "sql",
+      "question": "List the competitions in the dataset with their match counts.",
+      "expected": {
+        "route": "sql",
+        "operation": "competition_list",
+        "metric": "match_count_by_competition"
+      }
+    },
+    {
+      "id": "SQL-083",
+      "category": "sql",
+      "question": "How many distinct teams are there in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "team_count",
+        "metric": "distinct_team_names",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-084",
+      "category": "sql",
+      "question": "List every team that appears in SA20.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-085",
+      "category": "sql",
+      "question": "How many matches are there in the IPL dataset?",
+      "expected": {
+        "route": "sql",
+        "operation": "match_count",
+        "metric": "matches",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-086",
+      "category": "sql",
+      "question": "How many SA20 matches are recorded?",
+      "expected": {
+        "route": "sql",
+        "operation": "match_count",
+        "metric": "matches",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-087",
+      "category": "sql",
+      "question": "Who won the most IPL matches?",
+      "expected": {
+        "route": "sql",
+        "operation": "team_wins",
+        "metric": "wins",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-088",
+      "category": "sql",
+      "question": "Which side has won the most games in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "team_wins",
+        "metric": "wins",
+        "competition": "SA20"
+      }
+    },
+    {
+      "id": "SQL-089",
+      "category": "sql",
+      "question": "Who is the highest run scorer in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "SA20",
+        "rank": 1,
+        "sort_direction": "desc"
+      }
+    },
+    {
+      "id": "SQL-090",
+      "category": "sql",
+      "question": "Who has taken the most wickets in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "sort_direction": "desc"
+      }
+    },
+    {
+      "id": "SQL-091",
+      "category": "sql",
+      "question": "Who has the best economy rate in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "economy_rate",
+        "competition": "SA20",
+        "rank": 1,
+        "sort_direction": "asc"
+      }
+    },
+    {
+      "id": "SQL-092",
+      "category": "sql",
+      "question": "Who has the highest strike rate in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "strike_rate",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "sort_direction": "desc"
+      }
+    },
+    {
+      "id": "SQL-093",
+      "category": "sql",
+      "question": "How many runs has Rohit Sharma scored in the Indian Premier League?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "entity": "RG Sharma"
+      }
+    },
+    {
+      "id": "SQL-094",
+      "category": "sql",
+      "question": "How many wickets has Virat Kohli taken in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "competition": "Indian Premier League",
+        "entity": "V Kohli"
+      }
+    },
+    {
+      "id": "SQL-095",
+      "category": "sql",
+      "question": "Show the competitions and number of matches for each.",
+      "expected": {
+        "route": "sql",
+        "operation": "competition_list",
+        "metric": "match_count_by_competition"
+      }
+    },
+    {
+      "id": "SQL-096",
+      "category": "sql",
+      "question": "Which team does Rohit Sharma represent in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "RG Sharma",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-097",
+      "category": "sql",
+      "question": "Which team does Virat Kohli represent in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-098",
+      "category": "sql",
+      "question": "Which team does Shikhar Dhawan represent in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "S Dhawan",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-099",
+      "category": "sql",
+      "question": "Which team does KL Rahul represent in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "KL Rahul",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "SQL-100",
+      "category": "sql",
+      "question": "Which team does MS Dhoni represent in IPL?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "MS Dhoni",
+        "competition": "Indian Premier League"
+      }
+    },
+    {
+      "id": "RAG-001",
+      "category": "rag",
+      "question": "What are the rules for a wide ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-002",
+      "category": "rag",
+      "question": "How is a wide ball judged in ODI?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-003",
+      "category": "rag",
+      "question": "Explain the Wide ball playing conditions.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-004",
+      "category": "rag",
+      "question": "When should an umpire call a wide ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-005",
+      "category": "rag",
+      "question": "What happens when a wide ball is revoked?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-006",
+      "category": "rag",
+      "question": "What is the penalty for a wide ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-007",
+      "category": "rag",
+      "question": "Can a batter be dismissed from a wide ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-008",
+      "category": "rag",
+      "question": "Does a wide ball count as a valid delivery?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-009",
+      "category": "rag",
+      "question": "What is the difference between a wide and a no-ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-010",
+      "category": "rag",
+      "question": "Which clause governs judging a Wide?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-011",
+      "category": "rag",
+      "question": "What are the rules regarding a no-ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-012",
+      "category": "rag",
+      "question": "How is a no-ball called in ODI?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-013",
+      "category": "rag",
+      "question": "Explain the no-ball playing conditions.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-014",
+      "category": "rag",
+      "question": "What is the penalty for a no-ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-015",
+      "category": "rag",
+      "question": "Does a no-ball count in the over?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-016",
+      "category": "rag",
+      "question": "What happens after a no-ball is called?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-017",
+      "category": "rag",
+      "question": "Which infringements result in a no-ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-018",
+      "category": "rag",
+      "question": "How are runs from a no-ball scored?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-019",
+      "category": "rag",
+      "question": "Can a no-ball override a wide?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-020",
+      "category": "rag",
+      "question": "What is the rule for a front-foot no-ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-021",
+      "category": "rag",
+      "question": "What does an appeal mean in cricket?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-022",
+      "category": "rag",
+      "question": "What are the rules for appeals in ODI?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-023",
+      "category": "rag",
+      "question": "When must an appeal be made?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-024",
+      "category": "rag",
+      "question": "Who answers an appeal at the striker's end?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-025",
+      "category": "rag",
+      "question": "What does the appeal 'How's that?' mean?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-026",
+      "category": "rag",
+      "question": "What does How's that mean in cricket?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-027",
+      "category": "rag",
+      "question": "How do umpires answer appeals?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-028",
+      "category": "rag",
+      "question": "What is the timing of an appeal?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-029",
+      "category": "rag",
+      "question": "What is an appeal for dismissal?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-030",
+      "category": "rag",
+      "question": "Explain the appeal procedure in T20.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-031",
+      "category": "rag",
+      "question": "What is LBW in cricket?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-032",
+      "category": "rag",
+      "question": "How is a batter given out LBW?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-033",
+      "category": "rag",
+      "question": "Explain the LBW playing conditions in ODI.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-034",
+      "category": "rag",
+      "question": "What must happen for an LBW decision?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-035",
+      "category": "rag",
+      "question": "What are the LBW criteria?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-036",
+      "category": "rag",
+      "question": "How does DRS review an LBW decision?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-037",
+      "category": "rag",
+      "question": "Which clause defines out LBW?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-038",
+      "category": "rag",
+      "question": "What is the impact requirement for LBW?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-039",
+      "category": "rag",
+      "question": "When is a batter not out LBW?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-040",
+      "category": "rag",
+      "question": "Explain the leg before wicket dismissal.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-041",
+      "category": "rag",
+      "question": "What is the Decision Review System (DRS)?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-042",
+      "category": "rag",
+      "question": "How many reviews are allowed under the playing conditions?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-043",
+      "category": "rag",
+      "question": "What are the third umpire review procedures?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-044",
+      "category": "rag",
+      "question": "Explain the DRS playing conditions in T20.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-045",
+      "category": "rag",
+      "question": "How does an umpire review work?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-046",
+      "category": "rag",
+      "question": "What is a free hit after a no-ball?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-047",
+      "category": "rag",
+      "question": "Which dismissals are permitted on a free hit?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-048",
+      "category": "rag",
+      "question": "What happens on the next free-hit delivery?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-049",
+      "category": "rag",
+      "question": "Explain free-hit playing conditions.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-050",
+      "category": "rag",
+      "question": "Can fielders change position before a free hit?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-051",
+      "category": "rag",
+      "question": "What are the powerplay rules in ODI?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-052",
+      "category": "rag",
+      "question": "Explain powerplay fielding restrictions in T20.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-053",
+      "category": "rag",
+      "question": "How many fielders may be outside the circle during a powerplay?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-054",
+      "category": "rag",
+      "question": "What are the powerplay overs?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-055",
+      "category": "rag",
+      "question": "Which clauses regulate powerplay restrictions?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-056",
+      "category": "rag",
+      "question": "How many scheduled overs are there per side in T20?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-057",
+      "category": "rag",
+      "question": "What is the standard number of overs in ODI?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-058",
+      "category": "rag",
+      "question": "How many overs are allocated to each side in a T20I?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-059",
+      "category": "rag",
+      "question": "What is the innings overs limit in a one-day international?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-060",
+      "category": "rag",
+      "question": "Explain the maximum overs per side in ODI and T20.",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-061",
+      "category": "rag",
+      "question": "What is the rule for a timed-out dismissal?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-062",
+      "category": "rag",
+      "question": "How is a batter given out obstructing the field?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-063",
+      "category": "rag",
+      "question": "What is the rule for a retired-out dismissal?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-064",
+      "category": "rag",
+      "question": "Which dismissals are allowed when a batter is run out?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-065",
+      "category": "rag",
+      "question": "What is a run out under the playing conditions?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-066",
+      "category": "rag",
+      "question": "When is a batter out stumped?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-067",
+      "category": "rag",
+      "question": "What is the rule for hit wicket?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-068",
+      "category": "rag",
+      "question": "How is a caught and bowled dismissal recorded?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-069",
+      "category": "rag",
+      "question": "What does retired hurt mean in the playing conditions?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "RAG-070",
+      "category": "rag",
+      "question": "What is the Super Over procedure?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      }
+    },
+    {
+      "id": "TERM-001",
+      "category": "terminology",
+      "question": "What does R mean in batting figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-002",
+      "category": "terminology",
+      "question": "What does R mean in bowling figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-003",
+      "category": "terminology",
+      "question": "What does B mean in batting figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-004",
+      "category": "terminology",
+      "question": "What does B mean in extras?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-005",
+      "category": "terminology",
+      "question": "What does 4s mean on a scorecard?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-006",
+      "category": "terminology",
+      "question": "What does 6s mean on a scorecard?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-007",
+      "category": "terminology",
+      "question": "What does SR mean in batting figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-008",
+      "category": "terminology",
+      "question": "What does O mean in bowling figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-009",
+      "category": "terminology",
+      "question": "What does M mean in bowling figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-010",
+      "category": "terminology",
+      "question": "What does W mean in bowling figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-011",
+      "category": "terminology",
+      "question": "What does Econ mean in bowling figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-012",
+      "category": "terminology",
+      "question": "What does Avg mean on a cricket scorecard?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-013",
+      "category": "terminology",
+      "question": "What does BBI mean in bowling figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-014",
+      "category": "terminology",
+      "question": "What does DNB mean in a scorecard?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-015",
+      "category": "terminology",
+      "question": "What does NO mean in batting figures?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-016",
+      "category": "terminology",
+      "question": "What does Wd mean in extras?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-017",
+      "category": "terminology",
+      "question": "What does NB mean in extras?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-018",
+      "category": "terminology",
+      "question": "What does LB mean in extras?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-019",
+      "category": "terminology",
+      "question": "What does c mean in a dismissal entry?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "TERM-020",
+      "category": "terminology",
+      "question": "What does st mean in a dismissal entry?",
+      "expected": {
+        "route": "general",
+        "operation": "concept_question"
+      }
+    },
+    {
+      "id": "FOLLOW-001",
+      "category": "followup",
+      "question": "Who is second highest?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 2
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-002",
+      "category": "followup",
+      "question": "Who came second?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 2
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-003",
+      "category": "followup",
+      "question": "Who is the 2nd highest?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 2
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-004",
+      "category": "followup",
+      "question": "What about the second position?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 2
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-005",
+      "category": "followup",
+      "question": "Who is ranked second?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 2
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-006",
+      "category": "followup",
+      "question": "Who is the highest in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who is the highest wicket taker in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "YS Chahal",
+              "total_wickets": 233
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who is the highest wicket taker in IPL?",
+            "resolved_question": "Who is the highest wicket taker in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "bowler_wickets",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "bowler",
+            "retrieval_query": "Who is the highest wicket taker in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-007",
+      "category": "followup",
+      "question": "What about SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who is the highest wicket taker in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "YS Chahal",
+              "total_wickets": 233
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who is the highest wicket taker in IPL?",
+            "resolved_question": "Who is the highest wicket taker in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "bowler_wickets",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "bowler",
+            "retrieval_query": "Who is the highest wicket taker in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-008",
+      "category": "followup",
+      "question": "And in SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who is the highest wicket taker in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "YS Chahal",
+              "total_wickets": 233
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who is the highest wicket taker in IPL?",
+            "resolved_question": "Who is the highest wicket taker in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "bowler_wickets",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "bowler",
+            "retrieval_query": "Who is the highest wicket taker in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-009",
+      "category": "followup",
+      "question": "Who leads SA20?",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who is the highest wicket taker in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "YS Chahal",
+              "total_wickets": 233
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who is the highest wicket taker in IPL?",
+            "resolved_question": "Who is the highest wicket taker in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "bowler_wickets",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "bowler",
+            "retrieval_query": "Who is the highest wicket taker in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-010",
+      "category": "followup",
+      "question": "Switch the competition to SA20.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "bowler_wickets",
+        "competition": "SA20",
+        "rank": 1
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who is the highest wicket taker in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "YS Chahal",
+              "total_wickets": 233
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who is the highest wicket taker in IPL?",
+            "resolved_question": "Who is the highest wicket taker in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "bowler_wickets",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "bowler",
+            "retrieval_query": "Who is the highest wicket taker in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-011",
+      "category": "followup",
+      "question": "Which team does he play for?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-012",
+      "category": "followup",
+      "question": "Which franchise does he represent?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-013",
+      "category": "followup",
+      "question": "Where does he play?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-014",
+      "category": "followup",
+      "question": "Which team does that player belong to?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-015",
+      "category": "followup",
+      "question": "Which club does he represent?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_teams",
+        "metric": "team_appearances",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-016",
+      "category": "followup",
+      "question": "How many matches has he played?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-017",
+      "category": "followup",
+      "question": "How many games has he appeared in?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-018",
+      "category": "followup",
+      "question": "How many matches did that player play?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-019",
+      "category": "followup",
+      "question": "How many appearances does he have?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-020",
+      "category": "followup",
+      "question": "Count his matches.",
+      "expected": {
+        "route": "sql",
+        "operation": "player_matches",
+        "metric": "matches_played",
+        "entity": "V Kohli",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "Who scored the most runs in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli",
+              "total_runs": 9346
+            }
+          ],
+          "query_plan": {
+            "original_question": "Who scored the most runs in IPL?",
+            "resolved_question": "Who scored the most runs in IPL?",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "Who scored the most runs in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-021",
+      "category": "followup",
+      "question": "And wickets?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "RG Sharma",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many runs has Rohit Sharma scored in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "total_runs": 7331
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many runs has Rohit Sharma scored in IPL?",
+            "resolved_question": "How many runs has Rohit Sharma scored in IPL?",
+            "route": "sql",
+            "operation": "player_runs",
+            "metric": "batter_runs",
+            "entity_type": "player",
+            "entity": "RG Sharma",
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many runs has Rohit Sharma scored in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.99,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null,
+              "entity_resolution": "alias"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-022",
+      "category": "followup",
+      "question": "What about his wickets?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_wickets",
+        "metric": "bowler_wickets",
+        "entity": "RG Sharma",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many runs has Rohit Sharma scored in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "total_runs": 7331
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many runs has Rohit Sharma scored in IPL?",
+            "resolved_question": "How many runs has Rohit Sharma scored in IPL?",
+            "route": "sql",
+            "operation": "player_runs",
+            "metric": "batter_runs",
+            "entity_type": "player",
+            "entity": "RG Sharma",
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many runs has Rohit Sharma scored in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.99,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null,
+              "entity_resolution": "alias"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-023",
+      "category": "followup",
+      "question": "What is his strike rate?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_strike_rate",
+        "metric": "strike_rate",
+        "entity": "RG Sharma",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many runs has Rohit Sharma scored in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "total_runs": 7331
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many runs has Rohit Sharma scored in IPL?",
+            "resolved_question": "How many runs has Rohit Sharma scored in IPL?",
+            "route": "sql",
+            "operation": "player_runs",
+            "metric": "batter_runs",
+            "entity_type": "player",
+            "entity": "RG Sharma",
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many runs has Rohit Sharma scored in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.99,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null,
+              "entity_resolution": "alias"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-024",
+      "category": "followup",
+      "question": "What about his batting strike rate?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_strike_rate",
+        "metric": "strike_rate",
+        "entity": "RG Sharma",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many runs has Rohit Sharma scored in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "total_runs": 7331
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many runs has Rohit Sharma scored in IPL?",
+            "resolved_question": "How many runs has Rohit Sharma scored in IPL?",
+            "route": "sql",
+            "operation": "player_runs",
+            "metric": "batter_runs",
+            "entity_type": "player",
+            "entity": "RG Sharma",
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many runs has Rohit Sharma scored in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.99,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null,
+              "entity_resolution": "alias"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-025",
+      "category": "followup",
+      "question": "And his total runs?",
+      "expected": {
+        "route": "sql",
+        "operation": "player_runs",
+        "metric": "batter_runs",
+        "entity": "RG Sharma",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many runs has Rohit Sharma scored in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "total_runs": 7331
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many runs has Rohit Sharma scored in IPL?",
+            "resolved_question": "How many runs has Rohit Sharma scored in IPL?",
+            "route": "sql",
+            "operation": "player_runs",
+            "metric": "batter_runs",
+            "entity_type": "player",
+            "entity": "RG Sharma",
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many runs has Rohit Sharma scored in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.99,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null,
+              "entity_resolution": "alias"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-026",
+      "category": "followup",
+      "question": "Is it the same in T20?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "What are the rules regarding a no-ball in ODI?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [],
+          "query_plan": {
+            "original_question": "What are the rules regarding a no-ball in ODI?",
+            "resolved_question": "What are the rules regarding a no-ball in ODI?",
+            "route": "rag",
+            "operation": "document_question",
+            "metric": null,
+            "entity_type": null,
+            "entity": null,
+            "competition": null,
+            "format": "ODI",
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "What are the rules regarding a no-ball in ODI?",
+            "retrieval_terms": [
+              "What are the rules regarding a no-ball in ODI?"
+            ],
+            "clarification": null,
+            "confidence": 0.93,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-027",
+      "category": "followup",
+      "question": "Is it the same as T20?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "What are the rules regarding a no-ball in ODI?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [],
+          "query_plan": {
+            "original_question": "What are the rules regarding a no-ball in ODI?",
+            "resolved_question": "What are the rules regarding a no-ball in ODI?",
+            "route": "rag",
+            "operation": "document_question",
+            "metric": null,
+            "entity_type": null,
+            "entity": null,
+            "competition": null,
+            "format": "ODI",
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "What are the rules regarding a no-ball in ODI?",
+            "retrieval_terms": [
+              "What are the rules regarding a no-ball in ODI?"
+            ],
+            "clarification": null,
+            "confidence": 0.93,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-028",
+      "category": "followup",
+      "question": "Do the rules match in T20?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "What are the rules regarding a no-ball in ODI?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [],
+          "query_plan": {
+            "original_question": "What are the rules regarding a no-ball in ODI?",
+            "resolved_question": "What are the rules regarding a no-ball in ODI?",
+            "route": "rag",
+            "operation": "document_question",
+            "metric": null,
+            "entity_type": null,
+            "entity": null,
+            "competition": null,
+            "format": "ODI",
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "What are the rules regarding a no-ball in ODI?",
+            "retrieval_terms": [
+              "What are the rules regarding a no-ball in ODI?"
+            ],
+            "clarification": null,
+            "confidence": 0.93,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-029",
+      "category": "followup",
+      "question": "Are those provisions the same in T20?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "What are the rules regarding a no-ball in ODI?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [],
+          "query_plan": {
+            "original_question": "What are the rules regarding a no-ball in ODI?",
+            "resolved_question": "What are the rules regarding a no-ball in ODI?",
+            "route": "rag",
+            "operation": "document_question",
+            "metric": null,
+            "entity_type": null,
+            "entity": null,
+            "competition": null,
+            "format": "ODI",
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "What are the rules regarding a no-ball in ODI?",
+            "retrieval_terms": [
+              "What are the rules regarding a no-ball in ODI?"
+            ],
+            "clarification": null,
+            "confidence": 0.93,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-030",
+      "category": "followup",
+      "question": "How does T20 compare?",
+      "expected": {
+        "route": "rag",
+        "operation": "document_question"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "What are the rules regarding a no-ball in ODI?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [],
+          "query_plan": {
+            "original_question": "What are the rules regarding a no-ball in ODI?",
+            "resolved_question": "What are the rules regarding a no-ball in ODI?",
+            "route": "rag",
+            "operation": "document_question",
+            "metric": null,
+            "entity_type": null,
+            "entity": null,
+            "competition": null,
+            "format": "ODI",
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "What are the rules regarding a no-ball in ODI?",
+            "retrieval_terms": [
+              "What are the rules regarding a no-ball in ODI?"
+            ],
+            "clarification": null,
+            "confidence": 0.93,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-031",
+      "category": "followup",
+      "question": "List them all.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many teams are there in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "team_count": 19
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many teams are there in IPL?",
+            "resolved_question": "How many teams are there in IPL?",
+            "route": "sql",
+            "operation": "team_count",
+            "metric": "distinct_team_names",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many teams are there in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.97,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-032",
+      "category": "followup",
+      "question": "Show all of them.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many teams are there in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "team_count": 19
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many teams are there in IPL?",
+            "resolved_question": "How many teams are there in IPL?",
+            "route": "sql",
+            "operation": "team_count",
+            "metric": "distinct_team_names",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many teams are there in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.97,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-033",
+      "category": "followup",
+      "question": "Tell me all those team names.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many teams are there in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "team_count": 19
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many teams are there in IPL?",
+            "resolved_question": "How many teams are there in IPL?",
+            "route": "sql",
+            "operation": "team_count",
+            "metric": "distinct_team_names",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many teams are there in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.97,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-034",
+      "category": "followup",
+      "question": "Can you name these teams?",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many teams are there in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "team_count": 19
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many teams are there in IPL?",
+            "resolved_question": "How many teams are there in IPL?",
+            "route": "sql",
+            "operation": "team_count",
+            "metric": "distinct_team_names",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many teams are there in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.97,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-035",
+      "category": "followup",
+      "question": "Give me the complete list.",
+      "expected": {
+        "route": "sql",
+        "operation": "team_list",
+        "metric": "team_names",
+        "competition": "Indian Premier League"
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "How many teams are there in IPL?"
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "team_count": 19
+            }
+          ],
+          "query_plan": {
+            "original_question": "How many teams are there in IPL?",
+            "resolved_question": "How many teams are there in IPL?",
+            "route": "sql",
+            "operation": "team_count",
+            "metric": "distinct_team_names",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 1,
+            "sort_direction": "desc",
+            "group_by": null,
+            "retrieval_query": "How many teams are there in IPL?",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.97,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-036",
+      "category": "followup",
+      "question": "Top 5 instead.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 5
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "List the top 3 run scorers in IPL."
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli"
+            }
+          ],
+          "query_plan": {
+            "original_question": "List the top 3 run scorers in IPL.",
+            "resolved_question": "List the top 3 run scorers in IPL.",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 3,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "List the top 3 run scorers in IPL.",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-037",
+      "category": "followup",
+      "question": "Show the top 7.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 7
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "List the top 3 run scorers in IPL."
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli"
+            }
+          ],
+          "query_plan": {
+            "original_question": "List the top 3 run scorers in IPL.",
+            "resolved_question": "List the top 3 run scorers in IPL.",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 3,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "List the top 3 run scorers in IPL.",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-038",
+      "category": "followup",
+      "question": "List top 10 instead.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 10
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "List the top 3 run scorers in IPL."
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli"
+            }
+          ],
+          "query_plan": {
+            "original_question": "List the top 3 run scorers in IPL.",
+            "resolved_question": "List the top 3 run scorers in IPL.",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 3,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "List the top 3 run scorers in IPL.",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-039",
+      "category": "followup",
+      "question": "Give me the first 4.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 4
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "List the top 3 run scorers in IPL."
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli"
+            }
+          ],
+          "query_plan": {
+            "original_question": "List the top 3 run scorers in IPL.",
+            "resolved_question": "List the top 3 run scorers in IPL.",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 3,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "List the top 3 run scorers in IPL.",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW-040",
+      "category": "followup",
+      "question": "Make it top 6.",
+      "expected": {
+        "route": "sql",
+        "operation": "rank_players",
+        "metric": "batter_runs",
+        "competition": "Indian Premier League",
+        "rank": 1,
+        "limit": 6
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "List the top 3 run scorers in IPL."
+        },
+        {
+          "role": "assistant",
+          "content": "Previous answer from evaluation fixture.",
+          "rows": [
+            {
+              "player_name": "V Kohli"
+            }
+          ],
+          "query_plan": {
+            "original_question": "List the top 3 run scorers in IPL.",
+            "resolved_question": "List the top 3 run scorers in IPL.",
+            "route": "sql",
+            "operation": "rank_players",
+            "metric": "batter_runs",
+            "entity_type": null,
+            "entity": null,
+            "competition": "Indian Premier League",
+            "format": null,
+            "season": null,
+            "rank": 1,
+            "limit": 3,
+            "sort_direction": "desc",
+            "group_by": "batter",
+            "retrieval_query": "List the top 3 run scorers in IPL.",
+            "retrieval_terms": [],
+            "clarification": null,
+            "confidence": 0.94,
+            "parser": "rules",
+            "context_used": false,
+            "filters": {
+              "competition": "Indian Premier League",
+              "format": null,
+              "season": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "AMB-001",
+      "category": "ambiguity",
+      "question": "Who is the highest in IPL?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-002",
+      "category": "ambiguity",
+      "question": "Who is the best in SA20?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-003",
+      "category": "ambiguity",
+      "question": "Who is ranked first?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-004",
+      "category": "ambiguity",
+      "question": "Which is the top player?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-005",
+      "category": "ambiguity",
+      "question": "Who is the best player in cricket?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-006",
+      "category": "ambiguity",
+      "question": "How many runs did Rahul score?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-007",
+      "category": "ambiguity",
+      "question": "How many wickets did Sharma take?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-008",
+      "category": "ambiguity",
+      "question": "What is the total runs for Gill?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-009",
+      "category": "ambiguity",
+      "question": "How many matches has the player appeared in?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-010",
+      "category": "ambiguity",
+      "question": "How many runs has that batter scored?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-011",
+      "category": "ambiguity",
+      "question": "How many matches has he played?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-012",
+      "category": "ambiguity",
+      "question": "Which team does she play for?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-013",
+      "category": "ambiguity",
+      "question": "What are his runs?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-014",
+      "category": "ambiguity",
+      "question": "How many wickets have they taken?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-015",
+      "category": "ambiguity",
+      "question": "Which team does that player represent?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-016",
+      "category": "ambiguity",
+      "question": "What is the second highest?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-017",
+      "category": "ambiguity",
+      "question": "Who is the second-best?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-018",
+      "category": "ambiguity",
+      "question": "Which metric is the leader in SA20?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-019",
+      "category": "ambiguity",
+      "question": "Who topped the tournament?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    },
+    {
+      "id": "AMB-020",
+      "category": "ambiguity",
+      "question": "What is the player's ranking?",
+      "expected": {
+        "route": "general",
+        "operation": "clarification"
+      }
+    }
+  ]
+}

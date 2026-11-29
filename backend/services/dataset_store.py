@@ -256,6 +256,11 @@ def import_cricsheet_zip(
         "DATASET_IMPORTED dataset_id=%s name=%s matches=%s deliveries=%s competitions=%s",
         dataset_id, name, len(matches), len(deliveries), competitions,
     )
+    try:
+        from backend.entities.catalog import refresh_player_catalog
+        refresh_player_catalog(limit=200)
+    except Exception:
+        logger.exception("PLAYER_CATALOG_REFRESH_FAILED_AFTER_IMPORT dataset_id=%s", dataset_id)
     return {"already_imported": False, **record}
 
 
@@ -384,6 +389,51 @@ def resolve_dataset_scope(scope: str | None = "all", question: str = "") -> str:
     raise ValueError(f"Unknown dataset scope: {scope}")
 
 
+
+def player_catalog(limit: int = 200, dataset_scope: str = "all") -> list[dict[str, Any]]:
+    """Return a data-derived inventory of recently active players.
+
+    This is an entity-resolution catalogue only. It intentionally stores no
+    calculated career statistics or team affiliations in the alias resource.
+    """
+    if not settings.cricket_db.exists():
+        return []
+    limit = max(1, min(int(limit), 200))
+    con = duckdb.connect(str(settings.cricket_db), read_only=True)
+    try:
+        existing = {row[0].lower() for row in con.execute("SHOW TABLES").fetchall()}
+        if "deliveries_all" not in existing:
+            return []
+        predicate = "WHERE dataset_id = ? AND" if dataset_scope != "all" else "WHERE"
+        params: list[Any] = [dataset_scope] if dataset_scope != "all" else []
+        query = f"""
+            WITH appearances AS (
+                SELECT batter AS player, match_id, dataset_id, match_date
+                FROM deliveries_all {predicate} batter IS NOT NULL
+                UNION ALL
+                SELECT bowler AS player, match_id, dataset_id, match_date
+                FROM deliveries_all {predicate} bowler IS NOT NULL
+            )
+            SELECT player,
+                   COUNT(DISTINCT CAST(dataset_id AS VARCHAR) || ':' || CAST(match_id AS VARCHAR)) AS distinct_matches,
+                   MAX(CAST(match_date AS VARCHAR)) AS last_seen
+            FROM appearances
+            WHERE player IS NOT NULL AND TRIM(CAST(player AS VARCHAR)) <> ''
+            GROUP BY player
+            ORDER BY last_seen DESC NULLS LAST, distinct_matches DESC, player ASC
+            LIMIT {limit}
+        """
+        # The dataset predicate occurs in both UNION branches.
+        query_params = params + params
+        rows = con.execute(query, query_params).fetchall()
+        return [
+            {"player": row[0], "distinct_matches": int(row[1] or 0), "last_seen": row[2]}
+            for row in rows
+        ]
+    finally:
+        con.close()
+
+
 def table_counts(dataset_scope: str = "all") -> list[dict[str, Any]]:
     if not settings.cricket_db.exists():
         return []
@@ -454,6 +504,11 @@ def delete_dataset(dataset_id: str) -> dict[str, Any]:
 
     # Registry deletion happens after the physical/index stores have been cleaned.
     db.delete_dataset_record(dataset_id)
+    try:
+        from backend.entities.catalog import refresh_player_catalog
+        refresh_player_catalog(limit=200)
+    except Exception:
+        logger.exception("PLAYER_CATALOG_REFRESH_FAILED_AFTER_DELETE dataset_id=%s", dataset_id)
 
     source_path = record.get("source_path")
     if source_path and record.get("source_type") == "cricsheet_zip":

@@ -1,0 +1,39 @@
+{
+  "benchmark": "Cricket AI Query Planning Benchmark",
+  "schema_version": 1,
+  "stage": "deterministic_query_planning",
+  "llm_calls": 0,
+  "live_database_calls": 0,
+  "passed": 250,
+  "total": 250,
+  "accuracy": 1.0,
+  "categories": {
+    "ambiguity": {
+      "passed": 20,
+      "total": 20,
+      "accuracy": 1.0
+    },
+    "followup": {
+      "passed": 40,
+      "total": 40,
+      "accuracy": 1.0
+    },
+    "rag": {
+      "passed": 70,
+      "total": 70,
+      "accuracy": 1.0
+    },
+    "sql": {
+      "passed": 100,
+      "total": 100,
+      "accuracy": 1.0
+    },
+    "terminology": {
+      "passed": 20,
+      "total": 20,
+      "accuracy": 1.0
+    }
+  },
+  "failures": [],
+  "scope_note": "This offline benchmark evaluates route/operation/slot extraction and follow-up state. It does not claim SQL result accuracy, vector recall or LLM answer quality; those are separate integration evaluation stages."
+}

@@ -1,0 +1,4893 @@
+{
+  "stage": "live_rag_retrieval",
+  "cases": 70,
+  "covered_cases": 70,
+  "uncovered_cases": 0,
+  "retrieval_successes_on_covered_cases": 65,
+  "recall_at_k": 0.9286,
+  "top_k": 8,
+  "format_isolation_failures": 0,
+  "elapsed_seconds": 15.54,
+  "results": [
+    {
+      "id": "RAG-001",
+      "question": "What are the rules for a wide ball?",
+      "targets": [
+        "22.1 judging a wide",
+        "22.2 call and signal of wide",
+        "22.3 revoking a call of wide"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.9 Out from a Wide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-002",
+      "question": "How is a wide ball judged in ODI?",
+      "targets": [
+        "22.1 judging a wide",
+        "22.2 call and signal of wide",
+        "22.3 revoking a call of wide"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ODI",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.6 Penalty for a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.12 No ball to over-ride Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.7 Runs resulting from a Wide - how scored"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-003",
+      "question": "Explain the Wide ball playing conditions.",
+      "targets": [
+        "22.1 judging a wide",
+        "22.2 call and signal of wide",
+        "22.3 revoking a call of wide"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-004",
+      "question": "When should an umpire call a wide ball?",
+      "targets": [
+        "22.1 judging a wide",
+        "22.2 call and signal of wide"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.6 Penalty for a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.6 Penalty for a Wide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-005",
+      "question": "What happens when a wide ball is revoked?",
+      "targets": [
+        "22.3 revoking a call of wide"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "38",
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "40",
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.6 Penalty for a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.6 Penalty for a Wide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-006",
+      "question": "What is the penalty for a wide ball?",
+      "targets": [
+        "22.6 penalty for a wide"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.6 Penalty for a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.6 Penalty for a Wide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-007",
+      "question": "Can a batter be dismissed from a wide ball?",
+      "targets": [
+        "22.9 out from a wide"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": false,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": false,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "38",
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "40",
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.6 Penalty for a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.6 Penalty for a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-008",
+      "question": "Does a wide ball count as a valid delivery?",
+      "targets": [
+        "17.3 validity of balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": false,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": false,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 35,
+              "section": "20.7 Dead ball; ball counting as one of over"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 36,
+              "section": "20.7 Dead ball; ball counting as one of over"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-009",
+      "question": "What is the difference between a wide and a no-ball?",
+      "targets": [
+        "call of no ball",
+        "fair delivery",
+        "no balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "38",
+              "section": "22.2 Call and signal of Wide ball"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-010",
+      "question": "Which clause governs judging a Wide?",
+      "targets": [
+        "22.1 judging a wide",
+        "22.2 call and signal of wide",
+        "22.3 revoking a call of wide"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "40",
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "38",
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "40",
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.9 Out from a Wide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-011",
+      "question": "What are the rules regarding a no-ball?",
+      "targets": [
+        "call of no ball",
+        "fair delivery",
+        "no balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.16 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 29,
+              "section": "17.3 Validity of balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-012",
+      "question": "How is a no-ball called in ODI?",
+      "targets": [
+        "call of no ball",
+        "fair delivery",
+        "no balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ODI",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 91,
+              "section": "2.6 No balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 36,
+              "section": "21.5 Fair delivery - the feet"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.17 Out from a No ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "26",
+              "section": "17.3 Validity of balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-013",
+      "question": "Explain the no-ball playing conditions.",
+      "targets": [
+        "call of no ball",
+        "fair delivery",
+        "no balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "39",
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.16 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 29,
+              "section": "17.3 Validity of balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-014",
+      "question": "What is the penalty for a no-ball?",
+      "targets": [
+        "penalty for a no ball"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": false,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": false,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.16 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "39",
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 29,
+              "section": "17.3 Validity of balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-015",
+      "question": "Does a no-ball count in the over?",
+      "targets": [
+        "no ball not to count",
+        "17.3 validity of balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 29,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.16 Runs resulting from a No ball - how scored"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-016",
+      "question": "What happens after a no-ball is called?",
+      "targets": [
+        "call of no ball",
+        "fair delivery",
+        "no balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "38",
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "39",
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.16 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 29,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-017",
+      "question": "Which infringements result in a no-ball?",
+      "targets": [
+        "call of no ball",
+        "fair delivery",
+        "no balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "39",
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.16 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 29,
+              "section": "17.3 Validity of balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-018",
+      "question": "How are runs from a no-ball scored?",
+      "targets": [
+        "runs resulting from a no ball"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.16 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "39",
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 29,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-019",
+      "question": "Can a no-ball override a wide?",
+      "targets": [
+        "no ball not to count",
+        "17.3 validity of balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.3 Revoking a call of Wide ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.1 Judging a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "22.2 Call and signal of Wide ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-020",
+      "question": "What is the rule for a front-foot no-ball?",
+      "targets": [
+        "21.5 fair delivery"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 36,
+              "section": "21.5 Fair delivery - the feet"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.5 Fair delivery - the feet"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "39",
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-021",
+      "question": "What does an appeal mean in cricket?",
+      "targets": [
+        "31 appeals",
+        "31.3 timing of appeals",
+        "31.5 answering appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "50",
+              "section": "31.1 Umpire not to give batter out without an appeal"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "50",
+              "section": "31.4 Appeal 'How's That?'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-022",
+      "question": "What are the rules for appeals in ODI?",
+      "targets": [
+        "31 appeals",
+        "31.3 timing of appeals",
+        "31.5 answering appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ODI",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "50",
+              "section": "31 APPEALS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "51",
+              "section": "31.6 Consultation by umpires"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "92",
+              "section": "3.3 The process of consultation"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "3",
+              "section": "CONTENTS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.4 Appeal 'How's That?'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-023",
+      "question": "When must an appeal be made?",
+      "targets": [
+        "31.3 timing of appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.1 Umpire not to give batter out without an appeal"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.1 Umpire not to give batter out without an appeal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-024",
+      "question": "Who answers an appeal at the striker's end?",
+      "targets": [
+        "31.5 answering appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "50",
+              "section": "31.1 Umpire not to give batter out without an appeal"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31 APPEALS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31 APPEALS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 57,
+              "section": "38.3 Non-striker leaving his ground early"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-025",
+      "question": "What does the appeal 'How's that?' mean?",
+      "targets": [
+        "31 appeals",
+        "31.3 timing of appeals",
+        "31.5 answering appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.4 Appeal 'How's That?'"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.4 Appeal \"How's That?\""
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "51",
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "52",
+              "section": "31.8 Withdrawal of an appeal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-026",
+      "question": "What does How's that mean in cricket?",
+      "targets": [
+        "31 appeals",
+        "31.3 timing of appeals",
+        "31.5 answering appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 2,
+              "section": "PREAMBLE - THE SPIRIT OF CRICKET"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 2,
+              "section": "PREAMBLE - THE SPIRIT OF CRICKET"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "107",
+              "section": "CHAMPIONING WORLD CRICKET"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "14",
+              "section": "6.6 Junior Cricket"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-027",
+      "question": "How do umpires answer appeals?",
+      "targets": [
+        "31.5 answering appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "50",
+              "section": "31 APPEALS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "52",
+              "section": "31 APPEALS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.6 Consultation by umpires"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.6 Consultation by umpires"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-028",
+      "question": "What is the timing of an appeal?",
+      "targets": [
+        "31.3 timing of appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.4 Appeal 'How's That?'"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.4 Appeal \"How's That?\""
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.8 Withdrawal of an appeal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-029",
+      "question": "What is an appeal for dismissal?",
+      "targets": [
+        "31 appeals",
+        "31.3 timing of appeals",
+        "31.5 answering appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 92,
+              "section": "3.3 The process of consultation"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-030",
+      "question": "Explain the appeal procedure in T20.",
+      "targets": [
+        "31 appeals",
+        "31.3 timing of appeals",
+        "31.5 answering appeals"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "T20",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.5 Answering appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.3 Timing of appeals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.8 Withdrawal of an appeal"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.4 Appeal \"How's That?\""
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "52",
+              "section": "31.1 Umpire not to give batter out without an appeal"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31 APPEALS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "52",
+              "section": "31.2 Batter dismissed"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-031",
+      "question": "What is LBW in cricket?",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 90,
+              "section": "2.2 Caught Decisions, Obstructing the Field"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "88",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 2,
+              "section": "PREAMBLE - THE SPIRIT OF CRICKET"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "92",
+              "section": "3.3 The process of consultation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-032",
+      "question": "How is a batter given out LBW?",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 50,
+              "section": "31.2 Batter dismissed"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 52,
+              "section": "31.2 Batter dismissed"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 30,
+              "section": "18.11 Batter returning to original end"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "88",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 32,
+              "section": "18.11 Batter returning to original end"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-033",
+      "question": "Explain the LBW playing conditions in ODI.",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ODI",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 3,
+              "section": "ICC MEN'S ONE-DAY INTERNATIONAL (ODI) PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 98,
+              "section": "4 INTERPRETATION OF PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 72,
+              "section": "1 THE MATCH"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 1,
+              "section": "ICC MEN'S ONE-DAY INTERNATIONAL PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "39",
+              "section": "22.9 Out from a Wide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-034",
+      "question": "What must happen for an LBW decision?",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 92,
+              "section": "3.3 The process of consultation"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 90,
+              "section": "2.2 Caught Decisions, Obstructing the Field"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 89,
+              "section": "2.2 Caught Decisions, Obstructing the Field"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-035",
+      "question": "What are the LBW criteria?",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 92,
+              "section": "3.3 The process of consultation"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 90,
+              "section": "2.2 Caught Decisions, Obstructing the Field"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 52,
+              "section": "33.5 Caught to take precedence"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-036",
+      "question": "How does DRS review an LBW decision?",
+      "targets": [
+        "3.4 review of lbw decisions",
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 92,
+              "section": "3.3 The process of consultation"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 87,
+              "section": "APPENDIX D: DECISION REVIEW SYSTEM (DRS) AND THIRD UMPIRE PROTOCOL"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 96,
+              "section": "3.6 Number of Player Review requests permitted"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-037",
+      "question": "Which clause defines out LBW?",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "88",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "89",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 57,
+              "section": "38.4 Which batter is out"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 58,
+              "section": "38.4 Which batter is out"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "92",
+              "section": "3.3 The process of consultation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-038",
+      "question": "What is the impact requirement for LBW?",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 93,
+              "section": "3.4.5 IMPACT"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 94,
+              "section": "3.4.5 IMPACT"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 92,
+              "section": "3.3 The process of consultation"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 94,
+              "section": "3.4.5 IMPACT"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.2 Interception of the ball"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-039",
+      "question": "When is a batter not out LBW?",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 30,
+              "section": "18.11 Batter returning to original end"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 32,
+              "section": "18.11 Batter returning to original end"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "88",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "89",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 90,
+              "section": "2.2 Caught Decisions, Obstructing the Field"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-040",
+      "question": "Explain the leg before wicket dismissal.",
+      "targets": [
+        "36.1 out lbw"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36.1 Out LBW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "36 LEG BEFORE WICKET"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 56,
+              "section": "36 LEG BEFORE WICKET"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "3",
+              "section": "PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "3",
+              "section": "CONTENTS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-041",
+      "question": "What is the Decision Review System (DRS)?",
+      "targets": [
+        "review",
+        "third umpire",
+        "drs"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 87,
+              "section": "APPENDIX D: DECISION REVIEW SYSTEM (DRS) AND THIRD UMPIRE PROTOCOL"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 75,
+              "section": "5 UMPIRES AND DECISION-MAKING"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 74,
+              "section": "5 UMPIRES AND DECISION-MAKING"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 87,
+              "section": "APPENDIX D: DECISION REVIEW SYSTEM (DRS)"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 92,
+              "section": "3.3 The process of consultation"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 72,
+              "section": "C. The Venue"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "71",
+              "section": "APPENDICES"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-042",
+      "question": "How many reviews are allowed under the playing conditions?",
+      "targets": [],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "105",
+              "section": "APPENDIX J: SUMMARY OF CHANGES TO PLAYING CONDITIONS FOR WARM-UP MATCHES"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 3,
+              "section": "PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "1",
+              "section": "ICC MEN'S T20 WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "3",
+              "section": "WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "3",
+              "section": "ICC MEN'S ONE-DAY INTERNATIONAL (ODI) PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "2",
+              "section": "ICC MEN'S T20 WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "28",
+              "section": "18.2 Runs disallowed and runs not scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "30",
+              "section": "18.2 Runs disallowed and runs not scored"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-043",
+      "question": "What are the third umpire review procedures?",
+      "targets": [
+        "review",
+        "third umpire",
+        "drs"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2 UMPIRE REVIEW"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2 UMPIRE REVIEW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 87,
+              "section": "APPENDIX D: DECISION REVIEW SYSTEM (DRS) AND THIRD UMPIRE PROTOCOL"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 93,
+              "section": "3.4 Review of LBW Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 88,
+              "section": "1.1 Minimum requirements for use of DRS and appointment of third umpire"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 96,
+              "section": "3.6 Number of Player Review requests permitted"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "95",
+              "section": "3.6 Number of Player Review requests permitted"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "96",
+              "section": "3.6 Number of Player Review requests permitted"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-044",
+      "question": "Explain the DRS playing conditions in T20.",
+      "targets": [
+        "review",
+        "third umpire",
+        "drs"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "T20",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 3,
+              "section": "PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 105,
+              "section": "APPENDIX J: SUMMARY OF CHANGES TO PLAYING CONDITIONS FOR WARM-UP MATCHES"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "1",
+              "section": "ICC MEN'S T20 WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 72,
+              "section": "C. The Venue"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "2",
+              "section": "ICC MEN'S T20 WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "72",
+              "section": "APPENDICES TO THE ICC MEN'S T20 WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 97,
+              "section": "4 INTERPRETATION OF PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "1.1 Minimum requirements for use of DRS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-045",
+      "question": "How does an umpire review work?",
+      "targets": [],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 98,
+              "section": "3.9 Combining Umpire Review with Player Review"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 97,
+              "section": "3.9 Combining Umpire Review with Player Review"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 91,
+              "section": "3.1 Circumstances in which a Player Review may be requested"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2 UMPIRE REVIEW"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2 UMPIRE REVIEW"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 91,
+              "section": "3.1 Circumstances in which a Player Review may be requested"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 96,
+              "section": "3.6 Number of Player Review requests permitted"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 92,
+              "section": "3.2 The manner of requesting the Player Review"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-046",
+      "question": "What is a free hit after a no-ball?",
+      "targets": [
+        "call of no ball",
+        "fair delivery",
+        "no balls"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 38,
+              "section": "21.11 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.15 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.16 Runs resulting from a No ball - how scored"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.16 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "39",
+              "section": "21.17 No ball not to count"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 27,
+              "section": "17.3 Validity of balls"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 90,
+              "section": "2.6 No Balls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-047",
+      "question": "Which dismissals are permitted on a free hit?",
+      "targets": [
+        "free hit"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "21.18 Free hit"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.19 Free hit"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "9",
+              "section": "2.13 Signals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "9",
+              "section": "2.13 Signals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "89",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "54",
+              "section": "35.2 Not out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "25",
+              "section": "16.5 Winning hit or extras"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-048",
+      "question": "What happens on the next free-hit delivery?",
+      "targets": [
+        "free hit"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "21.18 Free hit"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.19 Free hit"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 55,
+              "section": "35.2 Not out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 54,
+              "section": "35.1 Out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 55,
+              "section": "35.1 Out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 54,
+              "section": "35.2 Not out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "9",
+              "section": "2.13 Signals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "88",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-049",
+      "question": "Explain free-hit playing conditions.",
+      "targets": [
+        "free hit"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "21.18 Free hit"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.19 Free hit"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 3,
+              "section": "PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 55,
+              "section": "35.1 Out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 54,
+              "section": "35.1 Out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "9",
+              "section": "2.13 Signals"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "105",
+              "section": "APPENDIX J: SUMMARY OF CHANGES TO PLAYING CONDITIONS FOR WARM-UP MATCHES"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.17 Out from a No ball"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-050",
+      "question": "Can fielders change position before a free hit?",
+      "targets": [
+        "free hit"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 38,
+              "section": "21.18 Free hit"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.19 Free hit"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "9",
+              "section": "2.13 Signals"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 46,
+              "section": "28.5 Fielders not to encroach on pitch"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 48,
+              "section": "28.5 Fielders not to encroach on pitch"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "53",
+              "section": "34.1 Out Hit the ball twice"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "54",
+              "section": "34.1 Out Hit the ball twice"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 46,
+              "section": "28.6 Movement by any fielder other than the wicket-keeper"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-051",
+      "question": "What are the powerplay rules in ODI?",
+      "targets": [
+        "powerplay",
+        "fielding restrictions"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ODI",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 48,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 49,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "101",
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "47",
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "100",
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 19,
+              "section": "12.8 Minimum over rates"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 14,
+              "section": "6.4 Changing the pitch"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "3",
+              "section": "ICC MEN'S ONE-DAY INTERNATIONAL (ODI) PLAYING CONDITIONS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-052",
+      "question": "Explain powerplay fielding restrictions in T20.",
+      "targets": [
+        "powerplay",
+        "fielding restrictions"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "T20",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 49,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 99,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 100,
+              "section": "APPENDIX F: SUPER OVER PROCEDURE"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 66,
+              "section": "41.9 Time wasting by the fielding side"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 31,
+              "section": "18.6 Runs awarded for penalties"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 47,
+              "section": "28.2 Fielding the ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 65,
+              "section": "41.9 Time wasting by the fielding side"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "76",
+              "section": "8 SUBSTITUTES AND CONCUSSION REPLACEMENTS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-053",
+      "question": "How many fielders may be outside the circle during a powerplay?",
+      "targets": [
+        "powerplay",
+        "fielding restrictions"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 49,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 47,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 49,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 48,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 76,
+              "section": "7 FIELDERS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 48,
+              "section": "28.4 Limitation of on side fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 46,
+              "section": "28.4 Limitation of on side fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 76,
+              "section": "7 FIELDERS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-054",
+      "question": "What are the powerplay overs?",
+      "targets": [
+        "powerplay",
+        "fielding restrictions"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 101,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 99,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 100,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 49,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 48,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "47",
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "98",
+              "section": "TIME:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "99",
+              "section": "TIME:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-055",
+      "question": "Which clauses regulate powerplay restrictions?",
+      "targets": [
+        "powerplay",
+        "fielding restrictions"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 49,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 47,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 48,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 49,
+              "section": "28.7 Restrictions on the placement of fielders"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "101",
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "99",
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "100",
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "48",
+              "section": "28.7 Restrictions on the placement of fielders"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-056",
+      "question": "How many scheduled overs are there per side in T20?",
+      "targets": [
+        "length of innings",
+        "scheduled overs",
+        "overs per side",
+        "innings length"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "T20",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 21,
+              "section": "13.6 Duration of match"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 102,
+              "section": "APPENDIX G: APPLICATION OF THE RESERVE DAY FOR THE SEMI-FINALS AND FINAL"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 24,
+              "section": "13.9 Number of overs per bowler"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 99,
+              "section": "MAXIMUM OVERS TO BE BOWLED:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 99,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 22,
+              "section": "13.7.2 Delayed or interrupted matches"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 23,
+              "section": "13.8 Over-rate penalties"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 18,
+              "section": "11.4 Changing agreed times of intervals"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-057",
+      "question": "What is the standard number of overs in ODI?",
+      "targets": [
+        "length of innings",
+        "scheduled overs",
+        "overs per side",
+        "innings length"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ODI",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 14,
+              "section": "6.4 Changing the pitch"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 23,
+              "section": "13.9 Number of overs per bowler"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 20,
+              "section": "13.6 Duration of match"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 26,
+              "section": "17.1 Number of balls"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 19,
+              "section": "12.7 Hours of play; minimum overs requirement"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 101,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 100,
+              "section": "MAXIMUM OVERS TO BE BOWLED:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 100,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-058",
+      "question": "How many overs are allocated to each side in a T20I?",
+      "targets": [
+        "length of innings",
+        "scheduled overs",
+        "overs per side",
+        "innings length"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "T20",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 21,
+              "section": "13.6 Duration of match"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 24,
+              "section": "13.9 Number of overs per bowler"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 22,
+              "section": "13.7.2 Delayed or interrupted matches"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 20,
+              "section": "12.7 Hours of play; minimum overs requirement"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 100,
+              "section": "APPENDIX F: SUPER OVER PROCEDURE"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 102,
+              "section": "APPENDIX G: APPLICATION OF THE RESERVE DAY FOR THE SEMI-FINALS AND FINAL"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 20,
+              "section": "12.8 Minimum over rates"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 99,
+              "section": "MAXIMUM OVERS TO BE BOWLED:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-059",
+      "question": "What is the innings overs limit in a one-day international?",
+      "targets": [
+        "length of innings",
+        "scheduled overs",
+        "overs per side",
+        "innings length"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ODI",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 21,
+              "section": "13.7 Length of innings"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 23,
+              "section": "13.9 Number of overs per bowler"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 20,
+              "section": "13.6 Duration of match"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 22,
+              "section": "13.7 Length of innings"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 23,
+              "section": "16.1 A Win - one-innings match"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 1,
+              "section": "ICC MEN'S ONE-DAY INTERNATIONAL PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 101,
+              "section": "OVERS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 100,
+              "section": "MAXIMUM OVERS TO BE BOWLED:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-060",
+      "question": "Explain the maximum overs per side in ODI and T20.",
+      "targets": [
+        "length of innings",
+        "scheduled overs",
+        "overs per side",
+        "innings length"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ODI",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 101,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 100,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 23,
+              "section": "13.9 Number of overs per bowler"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 100,
+              "section": "MAXIMUM OVERS TO BE BOWLED:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 20,
+              "section": "13.6 Duration of match"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 101,
+              "section": "OVERS:"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 21,
+              "section": "13.7 Length of innings"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 99,
+              "section": "TIME:"
+            }
+          ]
+        },
+        {
+          "requested_format": "T20",
+          "eligible_documents": 1,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 99,
+              "section": "OVERS PER BOWLER AND FIELDING RESTRICTIONS:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 24,
+              "section": "13.9 Number of overs per bowler"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 99,
+              "section": "MAXIMUM OVERS TO BE BOWLED:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 21,
+              "section": "13.6 Duration of match"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 99,
+              "section": "OVERS:"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 22,
+              "section": "13.7.2 Delayed or interrupted matches"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 102,
+              "section": "APPENDIX G: APPLICATION OF THE RESERVE DAY FOR THE SEMI-FINALS AND FINAL"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 20,
+              "section": "12.8 Minimum over rates"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-061",
+      "question": "What is the rule for a timed-out dismissal?",
+      "targets": [
+        "timed out"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 58,
+              "section": "40.1 Out Timed out"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 59,
+              "section": "40.1 Out Timed out"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 91,
+              "section": "3.1 Circumstances in which a Player Review may be requested"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "58",
+              "section": "40 TIMED OUT"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "59",
+              "section": "40 TIMED OUT"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "91",
+              "section": "3.1 Circumstances in which a Player Review may be requested"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "88",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "89",
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-062",
+      "question": "How is a batter given out obstructing the field?",
+      "targets": [
+        "obstructing the field"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 55,
+              "section": "37.1 Out Obstructing the field"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 57,
+              "section": "37 OBSTRUCTING THE FIELD"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 57,
+              "section": "37.2 Not out Obstructing the field"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 56,
+              "section": "37.2 Not out Obstructing the field"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 56,
+              "section": "37.3 Obstructing a ball from being caught"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 57,
+              "section": "37.3 Obstructing a ball from being caught"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 56,
+              "section": "37.1 Out Obstructing the field"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 89,
+              "section": "2.2 Caught Decisions, Obstructing the Field"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-063",
+      "question": "What is the rule for a retired-out dismissal?",
+      "targets": [
+        "retired out"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 58,
+              "section": "40.1 Out Timed out"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 59,
+              "section": "40.1 Out Timed out"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 42,
+              "section": "25.4 Batter retiring"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 44,
+              "section": "25.4 Batter retiring"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 97,
+              "section": "3.7 Dead ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 96,
+              "section": "3.7 Dead ball"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-064",
+      "question": "Which dismissals are allowed when a batter is run out?",
+      "targets": [
+        "run out"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 57,
+              "section": "38.1 Out Run out"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 58,
+              "section": "38.2 Batter not out Run out"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 58,
+              "section": "38.1 Out Run out"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "57",
+              "section": "38.2 Batter not out Run out"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 30,
+              "section": "18.12 Batter returning to wicket he has left"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "39",
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.17 Out from a No ball"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.18 Out from a No ball"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-065",
+      "question": "What is a run out under the playing conditions?",
+      "targets": [
+        "run out"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 39,
+              "section": "21.18 Out from a No ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 37,
+              "section": "21.17 Out from a No ball"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 58,
+              "section": "39.1 Out Stumped"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 59,
+              "section": "39.1 Out Stumped"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 58,
+              "section": "39.3 Not out Stumped"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 59,
+              "section": "39.3 Not out Stumped"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-066",
+      "question": "When is a batter out stumped?",
+      "targets": [
+        "stumped"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 58,
+              "section": "38.2 Batter not out Run out"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 57,
+              "section": "38.2 Batter not out Run out"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 58,
+              "section": "39.3 Not out Stumped"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 59,
+              "section": "39.3 Not out Stumped"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 39,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 40,
+              "section": "22.9 Out from a Wide"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 32,
+              "section": "18.11 Batter returning to original end"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 30,
+              "section": "18.11 Batter returning to original end"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-067",
+      "question": "What is the rule for hit wicket?",
+      "targets": [
+        "hit wicket"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 55,
+              "section": "35.1 Out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 54,
+              "section": "35.1 Out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 55,
+              "section": "35.2 Not out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 54,
+              "section": "35.2 Not out Hit wicket"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 54,
+              "section": "35 HIT WICKET"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 55,
+              "section": "35 HIT WICKET"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 53,
+              "section": "34.1 Out Hit the ball twice"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-068",
+      "question": "How is a caught and bowled dismissal recorded?",
+      "targets": [
+        "caught"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": true,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": true,
+          "top_sections": [
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 52,
+              "section": "33.5 Caught to take precedence"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 53,
+              "section": "33.5 Caught to take precedence"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 51,
+              "section": "32.2 Bowled to take precedence"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 53,
+              "section": "32.2 Bowled to take precedence"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 90,
+              "section": "2.2 Caught Decisions, Obstructing the Field"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 89,
+              "section": "2.2 Caught Decisions, Obstructing the Field"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 88,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 89,
+              "section": "2.1 Run Out, Stumped, Bowled and Hit Wicket Decisions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-069",
+      "question": "What does retired hurt mean in the playing conditions?",
+      "targets": [
+        "retired hurt"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": false,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": false,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "1",
+              "section": "ICC MEN'S T20 WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "3",
+              "section": "WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "3",
+              "section": "ICC MEN'S ONE-DAY INTERNATIONAL (ODI) PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "2",
+              "section": "ICC MEN'S T20 WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "1",
+              "section": "ICC MEN'S ONE-DAY INTERNATIONAL PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": "72",
+              "section": "APPENDICES TO THE ICC MEN'S T20 WORLD CUP 2026 PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 97,
+              "section": "4 INTERPRETATION OF PLAYING CONDITIONS"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": "37",
+              "section": "21.10 Call of No ball for infringement of other Playing Conditions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RAG-070",
+      "question": "What is the Super Over procedure?",
+      "targets": [
+        "length of innings",
+        "scheduled overs",
+        "overs per side",
+        "innings length"
+      ],
+      "covered_by_indexed_documents": true,
+      "top_k_recall": false,
+      "format_isolation": true,
+      "formats": [
+        {
+          "requested_format": "ALL_FORMATS",
+          "eligible_documents": 2,
+          "hits": 8,
+          "target_found": false,
+          "top_sections": [
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 100,
+              "section": "APPENDIX F: SUPER OVER PROCEDURE"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 102,
+              "section": "APPENDIX F: SUPER OVER PROCEDURE"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 103,
+              "section": "TIED SUPER OVER - REPEATING THE SUPER OVER"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 101,
+              "section": "TIED SUPER OVER - REPEATING THE SUPER OVER"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 101,
+              "section": "EXAMPLES - EXTRA TIME AVAILABLE FOR THE SUPER OVER"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 103,
+              "section": "EXAMPLES - EXTRA TIME AVAILABLE FOR THE SUPER OVER"
+            },
+            {
+              "filename": "ICC MENS T20 WORLD CUP 2026 PLAYING CONDITIONS.pdf",
+              "format_scope": "T20",
+              "page": 101,
+              "section": "SUPER OVER UNABLE TO BE COMPLETED"
+            },
+            {
+              "filename": "ICC MENS ONE-DAY INTERNATIONAL PLAYING CONDITIONS.pdf",
+              "format_scope": "ODI",
+              "page": 103,
+              "section": "SUPER OVER UNABLE TO BE COMPLETED"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "note": "Runs against the currently indexed user corpus; uncovered cases are not scored as retrieval failures."
+}

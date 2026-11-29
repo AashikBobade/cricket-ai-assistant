@@ -1,0 +1,19 @@
+{
+  "stage": "duckdb_sql_compiler_fixture",
+  "sql_cases": 100,
+  "executed": 100,
+  "golden_checks": 8,
+  "golden_results": {
+    "Rohit runs (alias -> RG Sharma)": 60,
+    "RG Sharma distinct match appearances": 2,
+    "IPL team-name count uses both sides": 3,
+    "SA20 match scope": 2,
+    "IPL wins grouped by winner": "Chennai Super Kings",
+    "Second-highest run scorer implemented with offset": "S Dhawan",
+    "Bowler wickets use bowler-credit field": "YS Chahal",
+    "Best economy is lower rate": "B Kumar"
+  },
+  "passed": true,
+  "failures": [],
+  "note": "Uses an isolated in-memory synthetic fixture; does not touch the user's real DuckDB catalog."
+}

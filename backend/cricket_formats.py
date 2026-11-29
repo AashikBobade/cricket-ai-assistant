@@ -47,7 +47,48 @@ def is_standard_overs_question(question: str) -> bool:
     # statistic and must remain on the SQL path.
     if re.search(r"\b(?:bowler|bowled|bowling|bowl|batter|batsman|player)\b", text):
         return False
-    return bool(_STANDARD_OVERS_RE.search(question))
+    if _STANDARD_OVERS_RE.search(question):
+        return True
+    # Natural paraphrases such as "innings overs limit in a one-day international".
+    has_format = bool(re.search(
+        r"\b(?:t20i?s?|twenty[- ]20|odi|odis?|one[- ]day(?: international)?|test(?: cricket)?)\b",
+        text,
+    ))
+    has_allocation = bool(re.search(
+        r"\b(?:overs?|over)\b.*\b(?:limit|allocation|maximum|per side|innings|scheduled|standard)\b"
+        r"|\b(?:limit|allocation|maximum|scheduled|standard)\b.*\b(?:overs?|over)\b",
+        text,
+    ))
+    return has_format and has_allocation
+
+
+def standard_overs_answer(question: str) -> str | None:
+    """Return a deterministic answer for standard innings overs allocations.
+
+    This is a format rule, not a statistic to infer from the imported delivery
+    data or delegate to the local LLM.
+    """
+    if not is_standard_overs_question(question):
+        return None
+
+    formats = detect_requested_formats(question)
+    if not formats:
+        return None
+
+    answers: list[str] = []
+    if "T20" in formats:
+        answers.append("T20/T20I: 20 overs per side (up to 120 legal deliveries).")
+    if "ODI" in formats:
+        answers.append("ODI: 50 overs per side (up to 300 legal deliveries).")
+    if "TEST" in formats:
+        answers.append("Test cricket: there is no fixed overs-per-side allocation; the match is time-limited.")
+
+    if answers:
+        answers.append(
+            "Actual overs may be reduced because of interruptions (for example, rain), "
+            "subject to the applicable competition playing conditions."
+        )
+    return " ".join(answers) if answers else None
 
 
 def infer_document_format(filename: str) -> str:

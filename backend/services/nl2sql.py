@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import uuid
@@ -286,11 +287,34 @@ def generate_sql(
     history: list[dict[str, Any]] | None = None,
     dataset_scope: str = "all",
     error_feedback: str | None = None,
+    query_plan: dict[str, Any] | None = None,
 ) -> str:
-    template = deterministic_sql(question, dataset_scope)
-    if template:
-        logger.info("SQL_TEMPLATE_SELECTED question=%r", question[:180])
-        return template
+    if query_plan is not None:
+        from backend.query.compiler import compile_query_plan
+        compiled = compile_query_plan(query_plan)
+        if compiled:
+            logger.info(
+                "SQL_PLAN_COMPILED operation=%s metric=%s entity=%s competition=%s",
+                query_plan.get("operation"), query_plan.get("metric"),
+                query_plan.get("entity"), query_plan.get("competition"),
+            )
+            return compiled
+        # A structured plan is authoritative. Do not silently replace an
+        # unsupported operation with an unrelated legacy regex template.
+        if query_plan.get("operation") != "custom_sql":
+            raise ValueError(
+                "The structured query plan could not be compiled: "
+                f"operation={query_plan.get('operation')!r}, metric={query_plan.get('metric')!r}. "
+                "The query needs clarification or a supported compiler operation."
+            )
+
+    # Retain legacy deterministic templates only for external callers that have
+    # not supplied a structured plan. The main chat graph always supplies one.
+    if query_plan is None:
+        template = deterministic_sql(question, dataset_scope)
+        if template:
+            logger.info("SQL_LEGACY_TEMPLATE_SELECTED question=%r", question[:180])
+            return template
 
     schema, _allowed_tables = schema_context(dataset_scope)
     uploaded_tables = db.list_tables("cricket")
@@ -321,6 +345,8 @@ Never generate SQL to answer greetings, capability questions or standard format-
 {CRICKET_SEMANTICS}
 
 DATA SCOPE: {dataset_scope}
+STRUCTURED QUERY PLAN (authoritative intent and filters):
+{json.dumps(query_plan or {}, ensure_ascii=False, default=str)}
 SCHEMA AND DATA CATALOG:
 {schema}
 
@@ -346,7 +372,7 @@ ATTACH/COPY/PRAGMA, filesystem or network functions."""
     return _clean_sql(raw)
 
 
-def validate_sql(sql: str, question: str | None = None) -> str:
+def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, Any] | None = None) -> str:
     if question and is_standard_overs_question(question):
         raise ValueError("Standard overs per side are format rules, not a delivery-table SQL metric.")
 
@@ -421,9 +447,103 @@ def validate_sql(sql: str, question: str | None = None) -> str:
                 "A match count joined to deliveries must use COUNT(DISTINCT match_id) to avoid row multiplication."
             )
 
+    if query_plan:
+        _validate_plan_semantics(sql, query_plan)
+
     if tree.args.get("limit") is None:
         tree = tree.limit(settings.sql_max_rows)
     return tree.sql(dialect="duckdb")
+
+
+def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
+    """Reject syntactically valid SQL that contradicts the structured query plan."""
+    normalized = re.sub(r"\s+", " ", sql.casefold())
+    operation = plan.get("operation")
+    metric = plan.get("metric")
+    entity = plan.get("entity")
+    competition = plan.get("competition")
+
+    if metric == "batter_runs" or operation == "player_runs":
+        if "sum(batter_runs)" not in normalized:
+            raise ValueError("Query plan requires batter runs aggregated with SUM(batter_runs).")
+        if "sum(total_runs)" in normalized:
+            raise ValueError("Individual batter runs cannot be calculated from total_runs.")
+        if re.search(r"where [^;]*is_wicket\s*=\s*(?:false|0)", normalized):
+            raise ValueError("Batter-run aggregation must include wicket deliveries.")
+    if metric == "bowler_wickets" or operation == "player_wickets":
+        if "sum(bowler_wickets)" not in normalized:
+            raise ValueError("Query plan requires SUM(bowler_wickets).")
+        if operation == "rank_players" and not re.search(r"group by[^;]*\bbowler\b", normalized):
+            raise ValueError("Bowling rankings must group by bowler, not batter.")
+    if operation == "player_runs" and entity:
+        if "batter" not in normalized or normalize_sql_name(entity) not in normalized:
+            raise ValueError("Generated SQL does not apply the requested batter entity filter.")
+    if operation == "player_strike_rate":
+        if "sum(batter_runs)" not in normalized or "sum(balls_faced)" not in normalized:
+            raise ValueError("Player strike rate must use SUM(batter_runs) and SUM(balls_faced).")
+        if entity and ("batter" not in normalized or normalize_sql_name(entity) not in normalized):
+            raise ValueError("Player strike-rate SQL does not apply the requested batter entity filter.")
+    if operation == "player_wickets" and entity:
+        if "bowler" not in normalized or normalize_sql_name(entity) not in normalized:
+            raise ValueError("Generated SQL does not apply the requested bowler entity filter.")
+    if operation == "player_economy_rate" and entity:
+        if "bowler_runs_conceded" not in normalized or "is_legal_delivery" not in normalized:
+            raise ValueError("Player economy rate must use bowler runs conceded and legal deliveries.")
+        if "bowler" not in normalized or normalize_sql_name(entity) not in normalized:
+            raise ValueError("Player economy SQL does not apply the requested bowler entity filter.")
+    if operation == "player_matches" and entity:
+        if "count(distinct" not in normalized or normalize_sql_name(entity) not in normalized:
+            raise ValueError("Player match counts must count distinct match appearances for the requested player.")
+        if "batter" not in normalized or "bowler" not in normalized:
+            raise ValueError("Player match appearances must include batting and bowling appearances.")
+    if operation == "player_teams" and entity:
+        required = ("batter", "bowler", "batting_team", "bowling_team")
+        if any(column not in normalized for column in required):
+            raise ValueError("Player-team analysis must include batting and bowling team appearances.")
+        if normalize_sql_name(entity) not in normalized:
+            raise ValueError("Player-team SQL does not filter for the requested player.")
+    if operation in {"team_count", "team_list"}:
+        if "team1" not in normalized or "team2" not in normalized:
+            raise ValueError("Team name queries must inspect both teams in each match.")
+    if operation == "team_wins":
+        if "winner" not in normalized or "group by winner" not in normalized:
+            raise ValueError("Team-win queries must group by the recorded winner.")
+    if operation == "rank_players" and metric == "batter_runs":
+        if "group by batter" not in normalized or "sum(batter_runs)" not in normalized:
+            raise ValueError("Run-scorer rankings must group by batter and sum batter_runs.")
+    if operation == "rank_players" and metric == "bowler_wickets":
+        if "group by bowler" not in normalized or "sum(bowler_wickets)" not in normalized:
+            raise ValueError("Wicket-taker rankings must group by bowler and sum bowler_wickets.")
+    if operation == "rank_players" and metric == "strike_rate":
+        if "group by batter" not in normalized or "sum(balls_faced)" not in normalized or "sum(batter_runs)" not in normalized:
+            raise ValueError("Strike-rate rankings must group by batter and use SUM(balls_faced) and SUM(batter_runs).")
+    if operation == "rank_players" and metric == "economy_rate":
+        if "group by bowler" not in normalized or "bowler_runs_conceded" not in normalized or "is_legal_delivery" not in normalized:
+            raise ValueError("Economy rankings must group by bowler and use bowler runs conceded over legal deliveries.")
+        expected_direction = "asc" if str(plan.get("sort_direction", "desc")).lower() == "asc" else "desc"
+        if not re.search(rf"order by[^;]*\beconomy_rate\s+{expected_direction}\b", normalized):
+            raise ValueError(f"Economy-rate ranking must sort {expected_direction.upper()} by economy_rate.")
+    if operation == "rank_players" and int(plan.get("limit") or 1) > 1 and int(plan.get("rank") or 1) == 1:
+        expected_limit = max(1, min(int(plan.get("limit") or 1), 50))
+        if not re.search(rf"\blimit\s+{expected_limit}\b", normalized):
+            raise ValueError("Top-N ranking SQL does not implement the requested result limit.")
+    if plan.get("format") and "match_type" not in normalized:
+        raise ValueError("The requested match format is missing from the SQL filter.")
+    if plan.get("season") and normalize_sql_name(str(plan["season"])) not in normalize_sql_name(sql):
+        raise ValueError("The requested season is missing from the SQL filter.")
+    if competition:
+        comp_key = normalize_sql_name(str(competition))
+        normalized_name_sql = normalize_sql_name(sql)
+        if comp_key not in normalized_name_sql or not re.search(r"\bcompetition\s*(?:ilike|like|=|in\s*\()", normalized):
+            raise ValueError("Generated SQL omitted the explicit competition predicate from the query plan.")
+    if plan.get("rank", 1) > 1 and operation == "rank_players":
+        offset = int(plan["rank"]) - 1
+        if not re.search(rf"\boffset\s+{offset}\b", normalized):
+            raise ValueError("Generated SQL does not implement the requested ranking position.")
+
+
+def normalize_sql_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
 
 
 def run_nl2sql(
@@ -431,10 +551,11 @@ def run_nl2sql(
     history: list[dict[str, Any]] | None = None,
     dataset_scope: str = "all",
     request_id: str | None = None,
+    query_plan: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     request_id = request_id or str(uuid.uuid4())
     attempts = 2 if settings.sql_retry_once else 1
-    sql = generate_sql(question, history, dataset_scope)
+    sql = generate_sql(question, history, dataset_scope, query_plan=query_plan)
     logger.info(
         "SQL_GENERATED\nSQL:\n%s\nrequest_id=%s dataset_scope=%s",
         sql, request_id, dataset_scope,
@@ -443,7 +564,7 @@ def run_nl2sql(
     last_error: Exception | None = None
     for attempt in range(attempts):
         try:
-            safe_sql = validate_sql(sql, question=question)
+            safe_sql = validate_sql(sql, question=question, query_plan=query_plan)
             logger.info("SQL_VALIDATED request_id=%s attempt=%s", request_id, attempt + 1)
             rows, elapsed = dataset_store.execute_query(safe_sql, dataset_scope)
             logger.info(
@@ -456,6 +577,7 @@ def run_nl2sql(
                 "rows": rows,
                 "execution_seconds": elapsed,
                 "dataset_scope": dataset_scope,
+                "query_plan": query_plan,
             }
         except Exception as exc:
             last_error = exc
@@ -465,7 +587,7 @@ def run_nl2sql(
             )
             if attempt + 1 < attempts:
                 sql = generate_sql(
-                    question, history, dataset_scope, error_feedback=str(exc)
+                    question, history, dataset_scope, error_feedback=str(exc), query_plan=query_plan
                 )
                 logger.info("SQL_REGENERATED request_id=%s\nSQL:\n%s", request_id, sql)
 

@@ -1,0 +1,722 @@
+{
+  "schema_version": 1,
+  "description": "Entity and terminology aliases only. Statistics, current affiliations and rule answers are always read from the imported datasets or knowledge base.",
+  "players": {
+    "V Kohli": [
+      "Virat Kohli",
+      "Virat",
+      "VK",
+      "King Kohli"
+    ],
+    "RG Sharma": [
+      "Rohit Sharma",
+      "Rohit",
+      "Hitman"
+    ],
+    "S Dhawan": [
+      "Shikhar Dhawan",
+      "Gabbar"
+    ],
+    "KL Rahul": [
+      "K L Rahul",
+      "Kannur Lokesh Rahul"
+    ],
+    "MS Dhoni": [
+      "Mahendra Singh Dhoni",
+      "M S Dhoni",
+      "Dhoni",
+      "Thala"
+    ],
+    "SK Raina": [
+      "Suresh Raina",
+      "Raina"
+    ],
+    "DA Warner": [
+      "David Warner",
+      "Warner"
+    ],
+    "AB de Villiers": [
+      "AB",
+      "ABD"
+    ],
+    "CH Gayle": [
+      "Chris Gayle",
+      "Gayle",
+      "Universe Boss"
+    ],
+    "SR Watson": [
+      "Shane Watson",
+      "Watson"
+    ],
+    "AM Rahane": [
+      "Ajinkya Rahane",
+      "Rahane"
+    ],
+    "AT Rayudu": [
+      "Ambati Rayudu",
+      "Rayudu"
+    ],
+    "F du Plessis": [
+      "Faf du Plessis",
+      "Faf",
+      "Du Plessis"
+    ],
+    "SA Yadav": [
+      "Suryakumar Yadav",
+      "Surya",
+      "SKY"
+    ],
+    "HH Pandya": [
+      "Hardik Pandya",
+      "Hardik"
+    ],
+    "KH Pandya": [
+      "Krunal Pandya",
+      "Krunal"
+    ],
+    "RR Pant": [
+      "Rishabh Pant",
+      "Pant"
+    ],
+    "SV Samson": [
+      "Sanju Samson",
+      "Sanju"
+    ],
+    "JC Buttler": [
+      "Jos Buttler",
+      "Jos"
+    ],
+    "Q de Kock": [
+      "Quinton de Kock",
+      "Quinton de Kock"
+    ],
+    "KA Pollard": [
+      "Kieron Pollard",
+      "Pollard"
+    ],
+    "R Ashwin": [
+      "Ravichandran Ashwin",
+      "Ashwin"
+    ],
+    "RA Jadeja": [
+      "Ravindra Jadeja",
+      "Jadeja"
+    ],
+    "JJ Bumrah": [
+      "Jasprit Bumrah",
+      "Bumrah"
+    ],
+    "YS Chahal": [
+      "Yuzvendra Chahal",
+      "Chahal"
+    ],
+    "B Kumar": [
+      "Bhuvneshwar Kumar",
+      "Bhuvi"
+    ],
+    "Mohammed Shami": [
+      "Mohammad Shami",
+      "Shami"
+    ],
+    "Kuldeep Yadav": [
+      "Kuldeep"
+    ],
+    "Mohammed Siraj": [
+      "Mohammad Siraj",
+      "Siraj"
+    ],
+    "UT Yadav": [
+      "Umesh Yadav",
+      "Umesh"
+    ],
+    "JJ Roy": [
+      "Jason Roy"
+    ],
+    "SPD Smith": [
+      "Steve Smith",
+      "Steven Smith"
+    ],
+    "GJ Maxwell": [
+      "Glenn Maxwell",
+      "Maxwell"
+    ],
+    "MA Starc": [
+      "Mitchell Starc",
+      "Starc"
+    ],
+    "PJ Cummins": [
+      "Pat Cummins",
+      "Patrick Cummins"
+    ],
+    "MR Marsh": [
+      "Mitchell Marsh"
+    ],
+    "DA Miller": [
+      "David Miller"
+    ],
+    "HH Gibbs": [
+      "Herschelle Gibbs"
+    ],
+    "KA Williamson": [],
+    "KS Williamson": [
+      "Kane Williamson",
+      "Kane"
+    ],
+    "LRPL Taylor": [
+      "Ross Taylor",
+      "Ross"
+    ],
+    "KS Sangakkara": [
+      "Kumar Sangakkara",
+      "Sangakkara"
+    ],
+    "DPMD Jayawardene": [
+      "Mahela Jayawardene",
+      "Mahela"
+    ],
+    "TM Dilshan": [
+      "Tillakaratne Dilshan",
+      "Dilshan"
+    ],
+    "ST Jayasuriya": [
+      "Sanath Jayasuriya",
+      "Jayasuriya"
+    ],
+    "KC Sangakkara": [
+      "Kumar Sangakkara",
+      "Sanga"
+    ],
+    "Shakib Al Hasan": [
+      "Shakib",
+      "Shakib Al Hasan"
+    ],
+    "Tamim Iqbal": [
+      "Tamim"
+    ],
+    "Mushfiqur Rahim": [
+      "Mushfiqur",
+      "Mushfiq"
+    ],
+    "Babar Azam": [
+      "Babar"
+    ],
+    "Mohammad Rizwan": [
+      "Rizwan"
+    ],
+    "Shaheen Shah Afridi": [
+      "Shaheen Afridi",
+      "Shaheen"
+    ],
+    "Trent Boult": [
+      "Boult"
+    ],
+    "Rashid Khan": [
+      "Rashid"
+    ],
+    "Andre Russell": [
+      "Russell",
+      "Dre Russ"
+    ],
+    "Sunil Narine": [
+      "Narine"
+    ],
+    "Dwayne Bravo": [
+      "DJ Bravo",
+      "Bravo"
+    ],
+    "Lasith Malinga": [
+      "Malinga",
+      "Slinga Malinga"
+    ],
+    "Imran Tahir": [
+      "Tahir"
+    ],
+    "Dale Steyn": [
+      "Steyn"
+    ],
+    "Yuvraj Singh": [
+      "Yuvi"
+    ],
+    "Gautam Gambhir": [
+      "G Gambhir",
+      "Gambhir"
+    ],
+    "Virender Sehwag": [
+      "Virender",
+      "Sehwag"
+    ],
+    "Harbhajan Singh": [
+      "Bhajji"
+    ],
+    "Zaheer Khan": [
+      "Zaheer"
+    ],
+    "Irfan Pathan": [
+      "Irfan"
+    ],
+    "Robin Uthappa": [
+      "Uthappa"
+    ],
+    "Manish Pandey": [
+      "Manish"
+    ],
+    "Dinesh Karthik": [
+      "DK",
+      "D Karthik"
+    ],
+    "Ishan Kishan": [
+      "Ishan"
+    ],
+    "Shubman Gill": [],
+    "Ruturaj Gaikwad": [
+      "Ruturaj"
+    ],
+    "Yashasvi Jaiswal": [
+      "Yashasvi"
+    ],
+    "Rinku Singh": [
+      "Rinku"
+    ],
+    "Tilak Varma": [
+      "Tilak"
+    ],
+    "Ravi Bishnoi": [
+      "Bishnoi"
+    ],
+    "Avesh Khan": [
+      "Avesh"
+    ],
+    "Arshdeep Singh": [
+      "Arshdeep"
+    ],
+    "Umran Malik": [
+      "Umran"
+    ],
+    "T Natarajan": [
+      "Thangarasu Natarajan",
+      "Natarajan"
+    ],
+    "Varun Chakravarthy": [
+      "Varun C",
+      "Varun Chakravarthy"
+    ],
+    "TA Boult": [
+      "Trent Boult"
+    ],
+    "AD Russell": [
+      "Andre Russell",
+      "Dre Russ"
+    ],
+    "SP Narine": [
+      "Sunil Narine"
+    ],
+    "DJ Bravo": [
+      "Dwayne Bravo"
+    ],
+    "SL Malinga": [
+      "Lasith Malinga"
+    ],
+    "DW Steyn": [
+      "Dale Steyn"
+    ],
+    "G Gambhir": [
+      "Gautam Gambhir"
+    ],
+    "V Sehwag": [
+      "Virender Sehwag",
+      "Sehwag"
+    ],
+    "Z Khan": [
+      "Zaheer Khan"
+    ],
+    "I Pathan": [
+      "Irfan Pathan"
+    ],
+    "RV Uthappa": [
+      "Robin Uthappa",
+      "Uthappa"
+    ],
+    "MK Pandey": [
+      "Manish Pandey"
+    ],
+    "KD Karthik": [
+      "Dinesh Karthik",
+      "DK"
+    ],
+    "RD Gaikwad": [
+      "Ruturaj Gaikwad",
+      "Ruturaj"
+    ],
+    "YBK Jaiswal": [
+      "Yashasvi Jaiswal",
+      "Yashasvi"
+    ],
+    "R Singh": [
+      "Rinku Singh",
+      "Rinku"
+    ],
+    "R Bishnoi": [
+      "Ravi Bishnoi",
+      "Bishnoi"
+    ],
+    "A Khan": [
+      "Avesh Khan",
+      "Avesh"
+    ],
+    "CV Varun": [
+      "Varun Chakravarthy",
+      "Varun C"
+    ]
+  },
+  "teams": {
+    "Chennai Super Kings": [
+      "CSK"
+    ],
+    "Mumbai Indians": [
+      "MI"
+    ],
+    "Royal Challengers Bengaluru": [
+      "RCB",
+      "Royal Challengers Bangalore",
+      "Bangalore",
+      "Bengaluru"
+    ],
+    "Kolkata Knight Riders": [
+      "KKR"
+    ],
+    "Delhi Capitals": [
+      "DC",
+      "Delhi Daredevils",
+      "DD"
+    ],
+    "Punjab Kings": [
+      "PBKS",
+      "Kings XI Punjab",
+      "KXIP"
+    ],
+    "Rajasthan Royals": [
+      "RR"
+    ],
+    "Sunrisers Hyderabad": [
+      "SRH"
+    ],
+    "Gujarat Titans": [
+      "GT"
+    ],
+    "Lucknow Super Giants": [
+      "LSG"
+    ],
+    "Deccan Chargers": [
+      "DCG",
+      "Deccan"
+    ],
+    "Kochi Tuskers Kerala": [
+      "KTK",
+      "Kochi Tuskers"
+    ],
+    "Pune Warriors": [
+      "PWI",
+      "Pune Warriors India"
+    ],
+    "Rising Pune Supergiant": [
+      "RPS",
+      "Rising Pune Supergiants"
+    ],
+    "Gujarat Lions": [
+      "GL"
+    ]
+  },
+  "competitions": {
+    "Indian Premier League": [
+      "IPL",
+      "Indian Premier League"
+    ],
+    "SA20": [
+      "SA20",
+      "South Africa T20",
+      "South African T20 League"
+    ],
+    "Big Bash League": [
+      "BBL",
+      "Big Bash"
+    ],
+    "Pakistan Super League": [
+      "PSL",
+      "Pakistan Super League"
+    ],
+    "Caribbean Premier League": [
+      "CPL",
+      "Caribbean Premier League"
+    ],
+    "The Hundred": [
+      "The Hundred",
+      "Hundred"
+    ]
+  },
+  "terms": {
+    "how's that": [
+      "appeal",
+      "appeal for a dismissal",
+      "request to the umpire for a decision"
+    ],
+    "hows that": [
+      "appeal",
+      "appeal for a dismissal",
+      "request to the umpire for a decision"
+    ],
+    "lbw": [
+      "leg before wicket",
+      "dismissal",
+      "clause 36"
+    ],
+    "duck": [
+      "batter dismissed without scoring",
+      "batting score of zero"
+    ],
+    "maiden": [
+      "maiden over",
+      "over with no runs conceded"
+    ],
+    "dls": [
+      "Duckworth Lewis Stern method",
+      "rain-affected match calculation"
+    ],
+    "drs": [
+      "decision review system",
+      "umpire review"
+    ],
+    "free hit": [
+      "free hit delivery",
+      "no-ball consequence"
+    ],
+    "powerplay": [
+      "fielding restrictions",
+      "powerplay overs"
+    ],
+    "yorker": [
+      "full-pitched delivery aimed near the batter's feet"
+    ],
+    "googly": [
+      "leg-spinner's delivery turning opposite to the leg break"
+    ],
+    "appeal": [
+      "appeal for dismissal",
+      "fielding side asks umpire to give batter out",
+      "timing of appeal",
+      "answering appeals"
+    ],
+    "run out": [
+      "run-out dismissal",
+      "batter out of ground",
+      "wicket put down by fielder",
+      "clause 38 run out"
+    ],
+    "stumped": [
+      "stumped dismissal",
+      "wicket keeper puts wicket down",
+      "clause 39 stumped"
+    ],
+    "caught": [
+      "caught dismissal",
+      "fielder completes catch",
+      "clause 33 caught"
+    ],
+    "bowled": [
+      "bowled dismissal",
+      "wicket put down by bowler",
+      "clause 32 bowled"
+    ],
+    "hit wicket": [
+      "hit wicket dismissal",
+      "clause 35 hit wicket"
+    ],
+    "leg bye": [
+      "leg-bye extras",
+      "ball contacts batter person but not bat"
+    ],
+    "byes": [
+      "bye extras",
+      "runs not scored from bat or batter person"
+    ],
+    "maiden over": [
+      "maiden over",
+      "over with no runs charged to bowler"
+    ],
+    "net run rate": [
+      "net run rate",
+      "NRR calculation"
+    ],
+    "super over": [
+      "super over",
+      "one-over-per-side eliminator"
+    ],
+    "bouncer": [
+      "short-pitched delivery",
+      "dangerous short-pitched bowling"
+    ],
+    "doosra": [
+      "off-spinner delivery turning away from the right-handed batter"
+    ],
+    "reverse swing": [
+      "reverse swing bowling"
+    ],
+    "retired hurt": [
+      "retired hurt batter"
+    ],
+    "obstructing the field": [
+      "obstructing the field dismissal"
+    ],
+    "run rate": [
+      "scoring rate runs per over"
+    ]
+  },
+  "scorecard_abbreviations": {
+    "R": [
+      "runs scored by batter",
+      "runs conceded by bowler"
+    ],
+    "B": [
+      "balls faced in batting figures",
+      "byes in extras figures"
+    ],
+    "4s": "fours hit",
+    "6s": "sixes hit",
+    "SR": "strike rate",
+    "O": [
+      "overs bowled"
+    ],
+    "M": [
+      "maidens in bowling figures"
+    ],
+    "W": [
+      "wickets credited to the bowler in bowling figures"
+    ],
+    "Econ": "bowling economy rate",
+    "Avg": "batting or bowling average, depending on the scorecard column",
+    "BBI": "best bowling innings figures",
+    "DNB": "did not bat",
+    "NO": "not out",
+    "Wd": "wide extras",
+    "NB": "no-ball extras",
+    "LB": "leg-byes",
+    "c": "caught",
+    "b": "bowled",
+    "lbw": "leg before wicket",
+    "st": "stumped",
+    "run out": "run out"
+  },
+  "catalogue_policy": {
+    "dynamic_player_limit": 200,
+    "player_activity_order": [
+      "most_recent_match",
+      "distinct_matches_played"
+    ],
+    "source_of_truth": "The imported deliveries_all table; player statistics and affiliations are never stored in this file."
+  },
+  "concept_glossary": {
+    "maiden over": {
+      "definition": "An over in which no runs are credited to the bowler. The exact scorecard convention can treat certain penalty runs separately.",
+      "aliases": [
+        "maiden",
+        "maiden over"
+      ]
+    },
+    "duck": {
+      "definition": "A batter's dismissal without scoring any runs in that innings.",
+      "aliases": [
+        "golden duck",
+        "duck"
+      ]
+    },
+    "yorker": {
+      "definition": "A delivery pitched very close to the batter's feet or the base of the stumps, typically arriving near the batter's toes.",
+      "aliases": [
+        "yorker",
+        "toe-crusher"
+      ]
+    },
+    "googly": {
+      "definition": "A leg-spinner's delivery that turns in the opposite direction to the usual leg-break.",
+      "aliases": [
+        "googly",
+        "wrong'un",
+        "wrong un"
+      ]
+    },
+    "doosra": {
+      "definition": "An off-spinner's variation that turns away from the right-handed batter, opposite to the conventional off-break direction.",
+      "aliases": [
+        "doosra"
+      ]
+    },
+    "reverse swing": {
+      "definition": "A form of swing bowling in which an older ball moves in the direction opposite to conventional swing, depending on its condition and delivery speed.",
+      "aliases": [
+        "reverse swing"
+      ]
+    },
+    "dot ball": {
+      "definition": "A delivery on which the batting side scores no runs from the ball, excluding separately awarded penalty runs where applicable.",
+      "aliases": [
+        "dot ball",
+        "dot delivery"
+      ]
+    },
+    "all-rounder": {
+      "definition": "A player who contributes meaningfully with both batting and bowling.",
+      "aliases": [
+        "all-rounder",
+        "all rounder",
+        "allrounder"
+      ]
+    },
+    "net run rate": {
+      "definition": "A tournament table metric based on a team's runs scored and overs faced compared with runs conceded and overs bowled, calculated according to the competition's playing conditions.",
+      "aliases": [
+        "net run rate",
+        "nrr"
+      ]
+    },
+    "powerplay": {
+      "definition": "A designated phase of an innings with format-specific restrictions on fielder placement. The exact overs and restrictions depend on the competition and playing conditions.",
+      "aliases": [
+        "powerplay",
+        "power play"
+      ]
+    }
+  },
+  "player_alias_preferences": {
+    "Kumar Sangakkara": "KC Sangakkara",
+    "Trent Boult": "TA Boult",
+    "Andre Russell": "AD Russell",
+    "Dre Russ": "AD Russell",
+    "Sunil Narine": "SP Narine",
+    "Dwayne Bravo": "DJ Bravo",
+    "DJ Bravo": "DJ Bravo",
+    "Lasith Malinga": "SL Malinga",
+    "Dale Steyn": "DW Steyn",
+    "Gautam Gambhir": "G Gambhir",
+    "G Gambhir": "G Gambhir",
+    "Virender Sehwag": "V Sehwag",
+    "Sehwag": "V Sehwag",
+    "Zaheer Khan": "Z Khan",
+    "Irfan Pathan": "I Pathan",
+    "Robin Uthappa": "RV Uthappa",
+    "Uthappa": "RV Uthappa",
+    "Manish Pandey": "MK Pandey",
+    "Dinesh Karthik": "KD Karthik",
+    "DK": "KD Karthik",
+    "Ruturaj Gaikwad": "RD Gaikwad",
+    "Ruturaj": "RD Gaikwad",
+    "Yashasvi Jaiswal": "YBK Jaiswal",
+    "Yashasvi": "YBK Jaiswal",
+    "Rinku Singh": "R Singh",
+    "Rinku": "R Singh",
+    "Ravi Bishnoi": "R Bishnoi",
+    "Bishnoi": "R Bishnoi",
+    "Avesh Khan": "A Khan",
+    "Avesh": "A Khan",
+    "Varun Chakravarthy": "CV Varun",
+    "Varun C": "CV Varun"
+  }
+}

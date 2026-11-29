@@ -9,6 +9,7 @@ from typing import Any
 
 from backend import db
 from backend.cricket_formats import detect_requested_formats
+from backend.entities.resolver import expand_terminology
 from backend.config import settings
 from backend.services.llm import embed
 from backend.services.vector_store import search as vector_search
@@ -57,6 +58,16 @@ def _query_variants(question: str) -> list[str]:
         variants.append(
             "Free hit following a no ball, next delivery, dismissal restrictions, field changes"
         )
+    if "appeal" in lowered or "how s that" in lowered:
+        variants.extend([
+            "Clause 31 Appeals: what constitutes an appeal, timing of appeals, answering appeals",
+            "How's that: a fielding-side appeal asking the umpire to decide whether a batter is out",
+        ])
+    if "lbw" in lowered or "leg before wicket" in lowered:
+        variants.extend([
+            "Clause 36.1 Out LBW: conditions for a batter to be dismissed leg before wicket",
+            "LBW decision sequence: fair delivery, pitching, impact, interception and whether the ball would hit the wicket",
+        ])
     if len(detect_requested_formats(question)) >= 2:
         if "no ball" in lowered or "wide" in lowered or "free hit" in lowered:
             variants.append(
@@ -78,6 +89,10 @@ def _query_variants(question: str) -> list[str]:
     if "bowler" in lowered and "over" in lowered:
         variants.append("Maximum overs that may be bowled by one bowler in an innings")
 
+    # Expand cricket terms using the external JSON alias resource. This is entity/term
+    # expansion only; the mapping contains no pre-written factual answers.
+    variants.extend(expand_terminology(question)[1:])
+
     seen: set[str] = set()
     unique: list[str] = []
     for item in variants:
@@ -87,6 +102,33 @@ def _query_variants(question: str) -> list[str]:
             unique.append(item)
     return unique[:12]
 
+
+
+
+def _normalize_section_text(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+
+
+def _section_target_score(section: str, targets: tuple[str, ...]) -> float:
+    """Boost exact clause headings after normalizing punctuation in clause numbers.
+
+    Previously the targets retained dots (e.g. ``22.1``) while the section text
+    normalized them to spaces (``22 1``), so an apparently configured boost never
+    matched. This helper keeps both sides on the same normalization.
+    """
+    normalized_section = _normalize_section_text(section)
+    if not normalized_section:
+        return 0.0
+    target_matches = [
+        _normalize_section_text(target)
+        for target in targets
+        if _normalize_section_text(target) and _normalize_section_text(target) in normalized_section
+    ]
+    return 0.11 if target_matches else 0.0
+
+
+def _section_target_matches(section: str, targets: tuple[str, ...]) -> bool:
+    return _section_target_score(section, targets) > 0.0
 
 def _terms(text: str) -> set[str]:
     return {
@@ -172,29 +214,43 @@ def hybrid_search(
     expanded_terms = set().union(*(_terms(variant) for variant in variants))
     normalized_question = re.sub(r"[^a-z0-9]+", " ", question.lower()).strip()
     topic_phrases = [
-        phrase for phrase in ("no ball", "wide ball", "run out", "free hit")
+        phrase for phrase in ("no ball", "wide ball", "run out", "free hit", "leg before wicket", "appeal")
         if phrase in normalized_question
     ]
+    section_targets: tuple[str, ...] = ()
+    if "wide" in normalized_question:
+        section_targets = ("22.1 judging a wide", "22.2 call and signal of wide ball", "22.3 revoking a call of wide ball")
+    elif "no ball" in normalized_question:
+        section_targets = ("21.5 fair delivery", "21.6 fair delivery", "21.10 call of no ball", "21.11 call of no ball", "runs resulting from a no ball", "no ball not to count", "17.3 validity of balls")
+    elif "appeal" in normalized_question or "how s that" in normalized_question:
+        section_targets = ("31.3 timing of appeals", "31.5 answering appeals", "31 appeals")
+    elif "lbw" in normalized_question or "leg before wicket" in normalized_question:
+        section_targets = ("36.1 out lbw", "3.4 review of lbw decisions")
 
     def relevance(item: dict[str, Any]) -> tuple[float, bool]:
         content = str(item.get("content", ""))
         section = str(item.get("section", ""))
         searchable = re.sub(r"[^a-z0-9]+", " ", f"{section} {content}".lower())
+        section_normalized = _normalize_section_text(section)
         content_terms = _terms(searchable)
         original_overlap = len(question_terms & content_terms) / max(1, len(question_terms))
         expansion_overlap = len(expanded_terms & content_terms) / max(1, len(expanded_terms))
         phrase_match = any(phrase in searchable for phrase in topic_phrases)
         section_terms = _terms(section)
-        section_bonus = 0.025 if section_terms & question_terms else 0.0
+        section_bonus = 0.035 if section_terms & question_terms else 0.0
+        # Exact/near-exact heading relevance helps a relevant clause outrank a generic
+        # cross-reference chunk without replacing semantic or lexical retrieval.
+        target_bonus = _section_target_score(section, section_targets)
         score = (
             scores[str(item.get("chunk_id"))]
             + 0.075 * original_overlap
             + 0.025 * expansion_overlap
-            + (0.06 if phrase_match else 0.0)
+            + (0.05 if phrase_match else 0.0)
             + section_bonus
+            + target_bonus
         )
         if topic_phrases:
-            relevant = phrase_match or original_overlap >= 0.40
+            relevant = phrase_match or original_overlap >= 0.22 or _section_target_matches(section, section_targets)
         else:
             relevant = original_overlap >= 0.12 or expansion_overlap >= 0.10
         relevant = relevant and score >= settings.rag_min_score

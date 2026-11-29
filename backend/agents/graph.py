@@ -8,11 +8,15 @@ import uuid
 from typing import Any
 
 from backend import db
-from backend.cricket_formats import detect_requested_formats, is_standard_overs_question
+from backend.cricket_formats import (
+    detect_requested_formats, is_standard_overs_question, standard_overs_answer,
+)
 from backend.config import settings
 from backend.services import dataset_store, nl2sql
 from backend.services.llm import chat
 from backend.services.retrieval import hybrid_search
+from backend.query.planner import build_query_plan
+from backend.query.answer import format_sql_answer
 
 logger = logging.getLogger("cricket.chat")
 
@@ -203,11 +207,18 @@ def resolve_followup_question(question: str, history: list[dict[str, Any]]) -> s
         and re.search(r"\b(how many|count|number of)\b.*\bteams?\b", prior_sql_question.lower())
         and re.search(r"\b(them|those|these|all)\b", lowered)
     ):
-        competition = re.search(
-            r"\b(?:in|for)\s+(?:the\s+)?(ipl|indian premier league|sa20)\b",
-            prior_sql_question, flags=re.IGNORECASE,
-        )
-        scope_hint = f" in {competition.group(1)}" if competition else " in the selected dataset scope"
+        from backend.entities.resolver import resolve_competition
+        registry = [
+            str(value)
+            for dataset in db.list_datasets()
+            for value in dataset.get("competitions", [])
+        ]
+        competition = resolve_competition(prior_sql_question, registry)
+        if competition and competition.casefold() == "indian premier league":
+            competition_label = "IPL (Indian Premier League)"
+        else:
+            competition_label = competition
+        scope_hint = f" in {competition_label}" if competition_label else " in the selected dataset scope"
         rewritten = (
             "List all distinct team names appearing as either team1 or team2"
             f"{scope_hint} in the imported match data."
@@ -340,27 +351,19 @@ def _scope_for_competition(question: str, selected_scope: str) -> str:
     value. If the user explicitly selected one dataset, ensure the named competition
     exists within that selection.
     """
-    text = question.lower()
-    requested_aliases: list[str] = []
-    if re.search(r"\bipl\b|indian premier league", text):
-        requested_aliases = ["indian premier league", "ipl"]
-    elif re.search(r"\bsa20\b", text):
-        requested_aliases = ["sa20"]
-    if not requested_aliases:
-        return selected_scope
+    from backend.entities.resolver import resolve_competition
 
-    available: list[str] = []
-    for dataset in db.list_datasets():
-        if selected_scope == "all" or dataset["dataset_id"] == selected_scope:
-            available.extend(dataset.get("competitions", []))
-    found = any(
-        alias in value.lower()
-        for value in available
-        for alias in requested_aliases
-    )
-    if found:
+    available = [
+        str(competition)
+        for dataset in db.list_datasets()
+        if selected_scope == "all" or dataset.get("dataset_id") == selected_scope
+        for competition in dataset.get("competitions", [])
+    ]
+    requested = resolve_competition(question, available)
+    if not requested:
         return selected_scope
-    requested = "IPL" if "ipl" in requested_aliases else "SA20"
+    if any(requested.casefold() == value.casefold() for value in available):
+        return selected_scope
     return f"__competition_not_found__:{requested}"
 
 
@@ -446,36 +449,74 @@ def _retrieve(
             unique[key] = source
     return list(unique.values())
 
-def _general_answer(question: str) -> str:
-    lowered = question.lower()
-    if is_standard_overs_question(question):
-        formats = detect_requested_formats(question)
-        values = []
-        for fmt in formats:
-            if fmt == "ODI":
-                values.append("ODI: 50 overs per side")
-            elif fmt == "T20":
-                values.append("T20/T20I: 20 overs per side")
-        if values:
-            return (
-                "Standard scheduled innings allocation: " + "; ".join(values) + ". "
-                "These are the normal full-innings allocations; match-specific playing "
-                "conditions, interruptions, or revised targets can reduce the overs available."
-            )
-    if any(token in lowered for token in ("what can you do", "capabilities", "what do you do")):
-        return (
-            "I'm Cricket AI. I can analyse imported cricket datasets (match results, batting and "
-            "bowling statistics), answer cricket rules and playing-condition questions from "
-            "uploaded documents, and combine statistical results with document evidence. "
-            "Try asking about player runs, team wins, match counts, bowling figures, or a rule. "
-            "Answers are limited to the datasets and documents currently ingested."
+def _general_answer(
+    question: str,
+    history: list[dict[str, Any]] | None = None,
+    mode: str = "quick",
+    plan: dict[str, Any] | None = None,
+) -> str:
+    """Answer general questions without fabricating dataset or document evidence.
+
+    Static format allocations are answered deterministically; other general questions
+    are delegated to the local model with bounded application context.
+    """
+    overs_answer = standard_overs_answer(question)
+    if overs_answer:
+        return overs_answer
+
+    context = _history_text(history) or "(none)"
+    from backend.entities.resolver import load_aliases
+    alias_resource = load_aliases()
+    terminology_reference = {
+        "scorecard_abbreviations": alias_resource.get("scorecard_abbreviations", {}),
+        "terminology_aliases": alias_resource.get("terms", {}),
+        "concept_glossary": alias_resource.get("concept_glossary", {}),
+    }
+    capabilities = {
+        "structured_data": "Imported Cricsheet match and delivery records in DuckDB; answers are computed from imported data.",
+        "reference_documents": "Uploaded and indexed cricket documents; rules and playing-condition answers require retrieved evidence.",
+        "terminology": "Common cricket terms and scorecard abbreviations can be explained; source-specific rules must be cited when available.",
+        "limits": "No live scores or external real-time data are connected. Player statistics and affiliations are limited to imported records.",
+    }
+    prompt = f"""Answer the latest user question conversationally and accurately.
+Use the conversation only to resolve references. Do not pretend to have queried a dataset
+or read a document when the plan says otherwise. Do not claim live/current statistics.
+When asked about this application's capabilities, describe the capability metadata below
+in your own words rather than using a canned response. If a question requires a statistic
+that has not been queried, explain that the imported data must be queried rather than guessing.
+
+CAPABILITY METADATA:
+{json.dumps(capabilities, ensure_ascii=False)}
+
+CRICKET TERMINOLOGY REFERENCE (glossary and entity/term definitions only; not statistics):
+{json.dumps(terminology_reference, ensure_ascii=False)}
+When the question is about a scorecard abbreviation or glossary term, use the reference above and
+explain context-dependent meanings (for example, the same abbreviation can mean
+something different in batting, bowling or extras columns). Do not turn aliases into
+claims about a player's statistics or team affiliation.
+
+QUERY PLAN:
+{json.dumps(plan or {}, ensure_ascii=False, default=str)}
+
+CONVERSATION:
+{context}
+
+QUESTION:
+{question}
+
+Answer directly. Use at most 130 words."""
+    try:
+        return chat(
+            [
+                {"role": "system", "content": "You are Cricket AI. Be helpful, precise and honest about data access."},
+                {"role": "user", "content": prompt},
+            ],
+            temperature=0.2,
+            think=(mode == "deep" and settings.llm_think_deep),
         )
-    if re.match(r"^(hi|hello|hey)\b", lowered):
-        return "Hello! I'm Cricket AI. Ask me about cricket statistics or rules in your uploaded documents."
-    return (
-        "I can answer cricket statistics from imported datasets and cricket rules from uploaded "
-        "documents. Please ask a specific cricket question so I can select the right source."
-    )
+    except Exception as exc:
+        logger.exception("GENERAL_ANSWER_FAILED")
+        return f"I couldn't complete this general response because the local language model is unavailable: {exc}"
 
 
 def _format_simple_sql_answer(
@@ -661,6 +702,26 @@ and identify only material uncertainty or missing evidence."""
     )
 
 
+def _validate_plan_competition(plan: dict[str, Any], selected_scope: str) -> tuple[str | None, list[str]]:
+    """Resolve an explicit competition against the imported registry and selected scope."""
+    requested = plan.get("competition")
+    if not requested:
+        return None, []
+    from backend.entities.resolver import normalize_key
+
+    available = [
+        str(competition)
+        for item in db.list_datasets()
+        if selected_scope == "all" or item.get("dataset_id") == selected_scope
+        for competition in item.get("competitions", [])
+    ]
+    for actual in available:
+        if normalize_key(actual) == normalize_key(str(requested)):
+            plan["competition"] = actual
+            return None, sorted(set(available))
+    return str(requested), sorted(set(available))
+
+
 def run_chat(
     question: str,
     mode: str = "quick",
@@ -671,55 +732,10 @@ def run_chat(
     started = time.perf_counter()
     request_id = request_id or str(uuid.uuid4())
     history = history or []
-    resolved_question = resolve_followup_question(question, history)
-    resolved_scope = dataset_store.resolve_dataset_scope(dataset_scope, resolved_question)
-    resolved_scope = _scope_for_competition(resolved_question, resolved_scope)
-
-    if resolved_scope.startswith("__competition_not_found__:"):
-        requested_competition = resolved_scope.split(":", 1)[1]
-        available = sorted({
-            competition
-            for item in db.list_datasets()
-            for competition in item.get("competitions", [])
-        })
-        return {
-            "answer": (
-                f"No imported dataset contains {requested_competition}. "
-                f"Available competitions are: {', '.join(available) if available else 'none'}. "
-                "Import the relevant Cricsheet ZIP to analyse that competition."
-            ),
-            "mode": mode,
-            "route": "sql",
-            "sql": None,
-            "rows": [],
-            "sources": [],
-            "tasks": [],
-            "warnings": ["Requested competition is absent from the dataset registry."],
-            "dataset_scope": resolved_scope,
-            "execution_seconds": round(time.perf_counter() - started, 2),
-            "request_id": request_id,
-        }
-
-    if resolved_scope == "__no_previous_dataset__":
-        return {
-            "answer": (
-                "There is no previous dataset in the retained import history. If the earlier "
-                "IPL ZIP is available, import it again; future imports are retained as separate versions."
-            ),
-            "mode": mode,
-            "route": "sql",
-            "sql": None,
-            "rows": [],
-            "sources": [],
-            "tasks": [],
-            "warnings": ["No previous dataset was found in the dataset registry."],
-            "dataset_scope": resolved_scope,
-            "execution_seconds": round(time.perf_counter() - started, 2),
-            "request_id": request_id,
-        }
 
     datasets = db.list_datasets()
     has_tables = bool(datasets) or bool(db.list_tables("cricket"))
+    resolved_scope = dataset_store.resolve_dataset_scope(dataset_scope, question)
     has_documents = any(
         item.get("status") == "ready"
         and item.get("kind") == "document"
@@ -729,32 +745,62 @@ def run_chat(
         )
         for item in db.list_documents("cricket")
     )
-    route = choose_route(resolved_question, has_tables, has_documents, history=history)
+
+    # One structured plan controls routing, filters, SQL compilation and RAG query text.
+    plan_obj = build_query_plan(
+        question,
+        history,
+        has_documents=has_documents,
+        has_tables=has_tables,
+        use_llm_fallback=True,
+    )
+    plan = plan_obj.to_dict()
+    resolved_question = plan_obj.resolved_question
+    missing_competition, available_competitions = _validate_plan_competition(plan, resolved_scope)
+    if missing_competition:
+        answer = (
+            f"The requested competition '{missing_competition}' is not present in the selected dataset scope. "
+            f"Available competitions: {', '.join(available_competitions) if available_competitions else 'none'}."
+        )
+        return {
+            "answer": answer, "mode": mode, "route": "sql", "sql": None,
+            "rows": [], "sources": [], "tasks": [], "warnings": ["Competition filter did not match the imported registry."],
+            "dataset_scope": resolved_scope, "execution_seconds": round(time.perf_counter() - started, 2),
+            "request_id": request_id, "resolved_question": resolved_question, "query_plan": plan,
+        }
+
+    route = "general" if plan_obj.clarification else plan_obj.route
     sql_result: dict[str, Any] | None = None
     sources: list[dict[str, Any]] = []
     warnings: list[str] = []
     tasks: list[dict[str, str]] = []
 
+    if plan_obj.clarification:
+        warnings.append(plan_obj.clarification)
+
     logger.info(
-        "CHAT_START request_id=%s mode=%s route=%s dataset_scope=%s question=%r",
-        request_id, mode, route, resolved_scope, resolved_question[:240],
+        "CHAT_START request_id=%s mode=%s route=%s operation=%s metric=%s entity=%s competition=%s scope=%s question=%r",
+        request_id, mode, route, plan.get("operation"), plan.get("metric"), plan.get("entity"),
+        plan.get("competition"), resolved_scope, resolved_question[:240],
     )
 
-    if route in {"sql", "hybrid"}:
+    if not plan_obj.clarification and route in {"sql", "hybrid"}:
         try:
             sql_result = nl2sql.run_nl2sql(
                 resolved_question,
                 history=history,
                 dataset_scope=resolved_scope,
                 request_id=request_id,
+                query_plan=plan,
             )
         except Exception as exc:
-            logger.exception("NL2SQL_FAILED request_id=%s", request_id)
+            logger.exception("NL2SQL_FAILED request_id=%s operation=%s", request_id, plan.get("operation"))
             warnings.append(f"SQL analysis failed: {exc}")
 
-    if route in {"rag", "hybrid"}:
+    if not plan_obj.clarification and route in {"rag", "hybrid"}:
         try:
-            sources = _retrieve(resolved_question, mode, request_id, resolved_scope)
+            retrieval_question = plan.get("retrieval_query") or resolved_question
+            sources = _retrieve(retrieval_question, mode, request_id, resolved_scope)
             if not sources:
                 warnings.append("No relevant passages were retrieved from the uploaded cricket documents.")
             requested_formats = detect_requested_formats(resolved_question)
@@ -772,66 +818,53 @@ def run_chat(
             logger.exception("RAG_RETRIEVAL_FAILED request_id=%s", request_id)
             warnings.append(f"Document retrieval failed: {exc}")
 
-    if route == "general":
-        answer = _general_answer(resolved_question)
-    elif sql_result and not sql_result.get("rows") and not sources:
-        answer = (
-            "I couldn't find matching records in the selected dataset scope. Check the selected "
-            "dataset and the competition/team names present in the imported data."
-        )
+    if plan_obj.clarification:
+        answer = plan_obj.clarification
+    elif route == "general":
+        answer = _general_answer(resolved_question, history, mode, plan)
     elif sql_result and not sources:
-        answer = _format_simple_sql_answer(resolved_question, sql_result) or _synthesise(
-            resolved_question, history, route, sql_result, sources, mode
-        )
+        answer = format_sql_answer(plan, sql_result)
     elif sql_result or sources:
-        answer = _synthesise(
-            resolved_question, history, route, sql_result, sources, mode
-        )
-    else:
+        answer = _synthesise(resolved_question, history, route, sql_result, sources, mode)
+    elif route == "rag":
         requested_formats = detect_requested_formats(resolved_question)
-        if route == "rag" and requested_formats:
+        if requested_formats:
             answer = (
                 "I couldn't find relevant playing-conditions evidence for "
                 + ", ".join(requested_formats)
                 + ". I will not substitute a document for another format. Upload the appropriate "
-                "format-specific ICC playing conditions or an applicable global Laws of Cricket document."
+                "format-specific playing conditions or an applicable global Laws of Cricket document."
             )
         else:
-            answer = (
-                "I couldn't answer from the currently ingested cricket data or documents. "
-                "For statistics, import a Cricsheet dataset. For rules, upload an official cricket document."
-            )
+            answer = "I couldn't find relevant passages in the indexed cricket documents for this question."
+    else:
+        answer = "The query could not be completed with the currently available data or documents."
 
     if mode == "deep":
         tasks = [
-            {"task": "Resolve conversation context and dataset scope", "status": "completed"},
+            {"task": "Parse the question and resolve conversation context", "status": "completed"},
+            {"task": "Validate the structured query plan", "status": "completed" if plan_obj.confidence >= 0.6 else "low_confidence"},
         ]
         if route in {"sql", "hybrid"}:
             tasks.append({
-                "task": "Generate, validate and execute cricket SQL",
+                "task": "Compile, validate and execute the structured SQL plan",
                 "status": "completed" if sql_result else "failed_or_insufficient_evidence",
             })
         if route in {"rag", "hybrid"}:
             tasks.append({
-                "task": "Retrieve and rank cricket-document evidence",
+                "task": "Retrieve and rank evidence with format-aware filtering",
                 "status": "completed" if sources else "insufficient_evidence",
             })
         tasks.append({
-            "task": "Check evidence sufficiency and synthesize the answer",
-            "status": "completed" if sql_result or sources else "skipped",
+            "task": "Check evidence sufficiency and prepare the response",
+            "status": "completed" if sql_result or sources or route == "general" else "skipped",
         })
 
     elapsed = round(time.perf_counter() - started, 2)
     logger.info(
-        "CHAT_COMPLETE request_id=%s mode=%s route=%s elapsed_s=%s sql=%s rows=%s sources=%s scope=%s",
-        request_id,
-        mode,
-        route,
-        elapsed,
-        bool(sql_result),
-        len((sql_result or {}).get("rows", [])),
-        len(sources),
-        resolved_scope,
+        "CHAT_COMPLETE request_id=%s mode=%s route=%s operation=%s elapsed_s=%s sql=%s rows=%s sources=%s scope=%s",
+        request_id, mode, route, plan.get("operation"), elapsed, bool(sql_result),
+        len((sql_result or {}).get("rows", [])), len(sources), resolved_scope,
     )
     return {
         "answer": answer,
@@ -846,4 +879,5 @@ def run_chat(
         "execution_seconds": elapsed,
         "request_id": request_id,
         "resolved_question": resolved_question,
+        "query_plan": plan,
     }

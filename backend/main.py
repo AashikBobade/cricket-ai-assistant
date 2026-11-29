@@ -20,9 +20,13 @@ from backend.services.vector_store import health as qdrant_health
 configure_logging()
 logger = logging.getLogger("backend.main")
 
+# Runtime readiness is explicit: the API may remain available in degraded mode,
+# but the startup/health status must never imply Qdrant is ready when it is not.
+_runtime_state = {"qdrant_ready": False, "startup_complete": False}
+
 app = FastAPI(
     title="Cricket AI",
-    version="1.3.2",
+    version="1.4.0",
     description="Local cricket analytics and document-grounded knowledge assistant.",
 )
 app.add_middleware(
@@ -39,7 +43,9 @@ def startup() -> None:
     db.init_db()
     try:
         ensure_qdrant_collection()
+        _runtime_state["qdrant_ready"] = True
     except Exception:
+        _runtime_state["qdrant_ready"] = False
         logger.exception("QDRANT_SCHEMA_INITIALIZATION_FAILED")
     try:
         migrated = dataset_store.migrate_legacy_datasets()
@@ -48,8 +54,17 @@ def startup() -> None:
     except Exception:
         # Do not make the API unavailable; surface the problem in errors.log/console.
         logger.exception("LEGACY_DATASET_MIGRATION_FAILED")
+    try:
+        from backend.entities.catalog import refresh_player_catalog
+        refresh_player_catalog(limit=200)
+    except Exception:
+        logger.exception("PLAYER_CATALOG_REFRESH_FAILED")
+    _runtime_state["startup_complete"] = True
+    startup_status = "ready" if _runtime_state["qdrant_ready"] else "degraded"
     logger.info(
-        "CRICKET_AI_STARTED version=1.3.2 metadata_db=%s duckdb=%s datasets=%s",
+        "CRICKET_AI_STARTED version=1.4.0 status=%s qdrant_ready=%s metadata_db=%s duckdb=%s datasets=%s",
+        startup_status,
+        _runtime_state["qdrant_ready"],
         settings.metadata_db,
         settings.cricket_db,
         len(db.list_datasets()),
@@ -63,10 +78,22 @@ def root() -> dict[str, str]:
 
 @app.get("/health")
 def health() -> dict:
+    ollama_status = ollama_health()
+    qdrant_status = qdrant_health()
+    installed_models = {str(name) for name in ollama_status.get("models", []) if name}
+    requested_model = str(settings.ollama_model)
+    ollama_status["configured_model"] = settings.ollama_model
+    ollama_status["configured_model_ready"] = requested_model in installed_models
+    qdrant_collection_ready = bool(qdrant_status.get("ok") and qdrant_status.get("collection_ready"))
+    core_services_ready = bool(
+        ollama_status.get("ok") and ollama_status.get("configured_model_ready") and qdrant_collection_ready
+    )
     return {
+        "status": "healthy" if core_services_ready else "degraded",
         "api": True,
-        "ollama": ollama_health(),
-        "qdrant": qdrant_health(),
+        "startup_complete": _runtime_state["startup_complete"],
+        "ollama": ollama_status,
+        "qdrant": qdrant_status,
         "datasets": len(db.list_datasets()),
         "documents": len(db.list_documents("cricket")),
     }
@@ -232,6 +259,7 @@ def chat_endpoint(body: ChatRequest) -> dict:
             "sql": item.get("sql"),
             "rows": (item.get("rows") or [])[:8],
             "sources": (item.get("sources") or [])[:4],
+            "query_plan": item.get("query_plan"),
         }
         for item in conversation["messages"]
     ]
@@ -256,6 +284,7 @@ def chat_endpoint(body: ChatRequest) -> dict:
             sources=result.get("sources"),
             tasks=result.get("tasks"),
             warnings=result.get("warnings"),
+            query_plan=result.get("query_plan"),
         )
         return {**result, "conversation_id": body.conversation_id}
     except Exception as exc:
