@@ -28,6 +28,14 @@ REPORT_DIR = ROOT / "evaluation" / "reports"
 def _targets(question: str) -> list[str]:
     """Return evidence-section terms for retrieval assessment, not answer text."""
     q = re.sub(r"[^a-z0-9]+", " ", question.casefold()).strip()
+    # Check multiword concepts before generic tokens such as "over". A Super Over
+    # query is about Appendix F, not scheduled innings length.
+    if "super over" in q:
+        return ["appendix f super over procedure", "super over procedure"]
+    if "retired hurt" in q or "retiring hurt" in q:
+        # Use the actual ICC clause heading. "Retired hurt" is the user's cricket
+        # wording; the source clause is titled "25.4 Batter retiring".
+        return ["25.4 batter retiring", "retired not out"]
     if "wide" in q and "no ball" not in q:
         if "revok" in q:
             return ["22.3 revoking a call of wide"]
@@ -143,6 +151,9 @@ def run(*, limit: int | None = None, top_k: int = 8) -> int:
                         "format_scope": hit.get("format_scope"),
                         "page": hit.get("page_number"),
                         "section": hit.get("section"),
+                        # Keep a small excerpt so missed-target reports can be
+                        # diagnosed without rerunning retrieval or opening logs.
+                        "content_preview": str(hit.get("content") or "")[:500],
                     }
                     for hit in hits[:top_k]
                 ],

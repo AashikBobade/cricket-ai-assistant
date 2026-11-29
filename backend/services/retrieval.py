@@ -49,6 +49,37 @@ def _query_variants(question: str) -> list[str]:
             "Clause 22.3 Revoking a call of Wide ball: contact with striker's bat or person before a fielder; a No ball revokes a Wide call",
             "Wide ball runs and penalty; runs resulting from a Wide and validity of balls; clause 17.3 states which deliveries count among the six valid balls",
         ])
+        if any(term in lowered for term in ("dismiss", "dismissal", "out from", "be out")):
+            variants.append(
+                "Clause 22.9 Out from a Wide: which dismissal methods are permitted when a delivery is called Wide; can a batter be dismissed from a Wide ball"
+            )
+        if any(term in lowered for term in ("valid", "count", "legal delivery", "legal ball")):
+            variants.append(
+                "Clause 17.3 Validity of balls: a Wide and a No ball are not valid balls and do not count towards the six valid balls in an over"
+            )
+        if "penalty" in lowered:
+            variants.append(
+                "Clause 22.6 Penalty for a Wide: one-run penalty for a Wide and how additional runs are scored"
+            )
+
+    if "super over" in lowered:
+        variants.extend([
+            "Appendix F: Super Over procedure; procedure for a tied match, innings length, scheduled overs and number of overs per side in the Super Over",
+            "Super Over playing conditions: start and duration of the one-over-per-side eliminator, batting innings, bowling restrictions and result",
+        ])
+
+    if "retired hurt" in lowered or "retiring hurt" in lowered:
+        # The ICC clause is headed "25.4 Batter retiring" (not "retiring a batter").
+        # This first focused variant deliberately uses words that occur together in
+        # the clause body so SQLite FTS can find it with its AND-first search.
+        variants.extend([
+            "batter retire illness injury unavoidable cause resume innings",
+            "25.4 Batter retiring: batter retire illness injury unavoidable cause resume innings retired not out",
+            "Retired not out: a batter may retire because of illness or injury or any other unavoidable cause and resume the innings",
+            "Playing Conditions clause on retiring a batter: retirement because of illness or injury, retired hurt, whether the batter may resume the innings",
+            "Retired hurt in cricket: batter retires because of illness or injury or other unavoidable cause; resuming the innings and retired not out status",
+            "Retiring a batter under the playing conditions: illness, injury, unavoidable cause, return to resume batting and how the innings is recorded",
+        ])
 
     if "run out" in lowered or "run-out" in lowered:
         variants.append(
@@ -214,14 +245,38 @@ def hybrid_search(
     expanded_terms = set().union(*(_terms(variant) for variant in variants))
     normalized_question = re.sub(r"[^a-z0-9]+", " ", question.lower()).strip()
     topic_phrases = [
-        phrase for phrase in ("no ball", "wide ball", "run out", "free hit", "leg before wicket", "appeal")
+        phrase for phrase in (
+            "no ball", "wide ball", "run out", "free hit", "leg before wicket", "appeal",
+            "retired hurt", "retiring a batter", "batter retiring", "retired not out", "super over",
+        )
         if phrase in normalized_question
     ]
+    if "retired hurt" in normalized_question or "retiring hurt" in normalized_question:
+        # Treat the source's wording as evidence for the user's terminology.
+        topic_phrases.extend(("batter retiring", "retired not out", "illness or injury", "unavoidable cause"))
     section_targets: tuple[str, ...] = ()
     if "wide" in normalized_question:
-        section_targets = ("22.1 judging a wide", "22.2 call and signal of wide ball", "22.3 revoking a call of wide ball")
+        if any(term in normalized_question for term in ("dismiss", "dismissal", "out from", "be out")):
+            section_targets = ("22.9 out from a wide",)
+        elif any(term in normalized_question for term in ("valid", "count", "legal delivery", "legal ball")):
+            section_targets = ("17.3 validity of balls",)
+        elif "penalty" in normalized_question:
+            section_targets = ("22.6 penalty for a wide",)
+        else:
+            section_targets = ("22.1 judging a wide", "22.2 call and signal of wide ball", "22.3 revoking a call of wide ball")
     elif "no ball" in normalized_question:
-        section_targets = ("21.5 fair delivery", "21.6 fair delivery", "21.10 call of no ball", "21.11 call of no ball", "runs resulting from a no ball", "no ball not to count", "17.3 validity of balls")
+        if "penalty" in normalized_question:
+            section_targets = ("penalty for a no ball",)
+        else:
+            section_targets = ("21.5 fair delivery", "21.6 fair delivery", "21.10 call of no ball", "21.11 call of no ball", "runs resulting from a no ball", "no ball not to count", "17.3 validity of balls")
+    elif "retired hurt" in normalized_question or "retiring hurt" in normalized_question:
+        # Match the actual ICC heading and the source's recorded status wording.
+        section_targets = (
+            "25.4 batter retiring", "batter retiring", "retired not out",
+            "retiring a batter", "retired hurt",
+        )
+    elif "super over" in normalized_question:
+        section_targets = ("appendix f super over procedure", "super over procedure")
     elif "appeal" in normalized_question or "how s that" in normalized_question:
         section_targets = ("31.3 timing of appeals", "31.5 answering appeals", "31 appeals")
     elif "lbw" in normalized_question or "leg before wicket" in normalized_question:
