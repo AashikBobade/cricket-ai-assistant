@@ -22,6 +22,8 @@ def chat(
     json_mode: bool = False,
     temperature: float | None = None,
     think: bool = False,
+    timeout_seconds: int | None = None,
+    num_predict: int | None = None,
 ) -> str:
     payload: dict[str, Any] = {
         "model": settings.ollama_model,
@@ -32,14 +34,14 @@ def chat(
         "options": {
             "temperature": settings.llm_temperature if temperature is None else temperature,
             "num_ctx": settings.llm_num_ctx,
-            "num_predict": settings.llm_num_predict,
+            "num_predict": settings.llm_num_predict if num_predict is None else num_predict,
         },
     }
     if json_mode:
         payload["format"] = "json"
 
     try:
-        with httpx.Client(timeout=settings.ollama_request_timeout) as client:
+        with httpx.Client(timeout=timeout_seconds or settings.ollama_request_timeout) as client:
             response = client.post(_url("/api/chat"), json=payload)
             response.raise_for_status()
             data = response.json()

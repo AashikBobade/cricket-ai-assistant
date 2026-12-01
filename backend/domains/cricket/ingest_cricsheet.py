@@ -16,6 +16,14 @@ def _first(values: Any) -> Any:
     return values[0] if isinstance(values, list) and values else None
 
 
+def _event_match_number(event: dict[str, Any]) -> str | None:
+    """Preserve numeric and labelled fixture numbers without pandas float coercion."""
+    value = event.get("match_number")
+    if value is None or value == "":
+        return None
+    return str(value).strip() or None
+
+
 def _parse_match(match_data: dict[str, Any], match_id: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     info = match_data.get("info", {})
     teams = info.get("teams", [])
@@ -30,6 +38,13 @@ def _parse_match(match_data: dict[str, Any], match_id: str) -> tuple[dict[str, A
         "match_date": _first(dates),
         "season": str(info.get("season", "")),
         "competition": event.get("name"),
+        # These fields are present in Cricsheet's source event object and are
+        # required for fixture-number, playoff and final questions.  Retaining
+        # the complete event payload also gives future schema upgrades a
+        # provenance-preserving source without reinterpreting the raw archive.
+        "event_match_number": _event_match_number(event),
+        "event_stage": event.get("stage"),
+        "event_json": json.dumps(event, ensure_ascii=False, sort_keys=True),
         "match_type": info.get("match_type"),
         "gender": info.get("gender"),
         "venue": info.get("venue"),

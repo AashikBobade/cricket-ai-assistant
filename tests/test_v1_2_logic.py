@@ -67,7 +67,7 @@ def test_cricsheet_parser_preserves_multiple_dismissals(tmp_path):
         "info": {
             "teams": ["Team A", "Team B"],
             "dates": ["2025-01-01"],
-            "event": {"name": "Test League"},
+            "event": {"name": "Test League", "match_number": 45, "stage": "Final"},
             "season": "2025",
             "outcome": {"winner": "Team A"},
         },
@@ -99,6 +99,10 @@ def test_cricsheet_parser_preserves_multiple_dismissals(tmp_path):
     assert row["wicket_count"] == 2
     assert row["bowler_wickets"] == 1
     assert json.loads(row["wickets_json"])[0]["kind"] == "run out"
+    match_row = matches.iloc[0]
+    assert match_row["event_match_number"] == "45"
+    assert match_row["event_stage"] == "Final"
+    assert json.loads(match_row["event_json"])["name"] == "Test League"
 
 
 def test_route_and_metric_templates(monkeypatch, tmp_path):

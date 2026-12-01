@@ -36,6 +36,11 @@ class QueryPlan:
     # A small, serializable statement of why the plan is safe to execute. This
     # is returned to clients as part of answer provenance, not used as evidence.
     execution_mode: str = "deterministic"
+    # The LLM-first path emits a constrained action, not an answer.  SQL is
+    # persisted with the plan so its exact validated execution is auditable.
+    tool_action: str | None = None
+    planner_sql: str | None = None
+    planner_reason: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

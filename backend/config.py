@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     ollama_request_timeout: int = 240
     llm_think_quick: bool = False
     llm_think_deep: bool = False
+    llm_tool_planner_enabled: bool = True
+    llm_tool_planner_timeout_seconds: int = 40
+    llm_tool_planner_max_schema_chars: int = 4_500
 
     qdrant_url: str = "http://127.0.0.1:6333"
     qdrant_collection: str = "knowledge_chunks"

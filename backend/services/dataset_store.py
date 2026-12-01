@@ -191,6 +191,9 @@ def import_cricsheet_zip(
     zip_path: Path,
     dataset_name: str | None = None,
     source_filename: str | None = None,
+    source_url: str | None = None,
+    source_license: str | None = None,
+    retrieved_at: str | None = None,
 ) -> dict[str, Any]:
     from backend.domains.cricket.ingest_cricsheet import parse_zip_to_frames
 
@@ -233,6 +236,10 @@ def import_cricsheet_zip(
         "source_sha256": digest,
         "match_fingerprint": fingerprint,
         "source_type": "cricsheet_zip",
+        "source_url": source_url,
+        "source_license": source_license or "Open Data Commons Attribution License",
+        "retrieved_at": retrieved_at or datetime.now(timezone.utc).isoformat(),
+        "ingestion_version": "cricsheet_json_event_metadata_v1",
         "matches_count": len(matches),
         "deliveries_count": len(deliveries),
         "competitions": competitions,

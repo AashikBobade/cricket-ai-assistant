@@ -16,6 +16,7 @@ from backend.services import dataset_store, nl2sql
 from backend.services.llm import chat
 from backend.services.retrieval import hybrid_search
 from backend.query.planner import build_query_plan
+from backend.query.tool_planner import build_tool_plan
 from backend.query.answer import format_sql_answer, format_player_identity_answer
 from backend.rag_answer import render_deterministic_rag_answer, validate_rag_answer
 from backend.observability import log_event, bind_log_context
@@ -865,16 +866,27 @@ def _run_chat_impl(
         for item in db.list_documents("cricket")
     )
 
-    # One structured plan controls routing, filters, SQL compilation and RAG query text.
+    # The normal path is an LLM-selected evidence tool.  The legacy structured
+    # planner remains only as a local-model resilience fallback, so new question
+    # shapes are not silently coerced into a nearby hand-written operation.
     plan_started = time.perf_counter()
-    plan_obj = build_query_plan(
+    plan_obj = build_tool_plan(
         question,
-        history,
-        has_documents=has_documents,
-        has_tables=has_tables,
-        use_llm_fallback=True,
+        history=history,
         dataset_scope=resolved_scope,
+        has_tables=has_tables,
+        has_documents=has_documents,
     )
+    if plan_obj is None:
+        plan_obj = build_query_plan(
+            question,
+            history,
+            has_documents=has_documents,
+            has_tables=has_tables,
+            use_llm_fallback=True,
+            dataset_scope=resolved_scope,
+        )
+        plan_obj.execution_mode = "legacy_resilience_fallback"
     plan = plan_obj.to_dict()
     resolved_question = plan_obj.resolved_question
     log_event(
@@ -886,6 +898,7 @@ def _run_chat_impl(
         filters=plan.get("filters") or {}, group_by=plan.get("group_by"),
         rank=plan.get("rank"), limit=plan.get("limit"),
         context_used=plan.get("context_used"),
+        tool_action=plan.get("tool_action"), planner_reason=plan.get("planner_reason"),
         elapsed_ms=round((time.perf_counter() - plan_started) * 1000, 2),
         original_question=str(plan.get("original_question") or question)[:400],
         resolved_question=resolved_question[:400],
@@ -969,6 +982,7 @@ def _run_chat_impl(
                 dataset_scope=resolved_scope,
                 request_id=request_id,
                 query_plan=plan,
+                sql_override=plan.get("planner_sql"),
             )
             log_event(
                 logger, "SQL_STAGE_COMPLETE", request_id=request_id, success=True,
@@ -1067,39 +1081,30 @@ def _run_chat_impl(
         answer = format_sql_answer(plan, sql_result)
         answer_source = "executed_sql_rows_deterministic_renderer"
     elif sources:
-        # Quick mode must remain usable when the local generation model is slow,
-        # unavailable, or produces malformed citations. The extractive renderer is
-        # generic and source-cited, so it answers from evidence without any
-        # question-to-answer template or model-memory claim.
-        extractive = render_deterministic_rag_answer(resolved_question, sources)
-        if mode != "deep" and extractive is not None:
-            answer = extractive
-            answer_source = "retrieved_document_evidence_extractive"
-            answer_validation = "direct_source_extract"
-            log_event(logger, "RAG_ANSWER_VALIDATION", request_id=request_id,
-                      valid=True, reason="direct_source_extract", sources=len(sources))
+        # Retrieval is not the answer: the model must compose an explanation from
+        # the cited passages.  A generic extractive response remains a labelled
+        # fallback only if validation rejects or cannot obtain a synthesis.
+        answer = _synthesise(resolved_question, history, route, sql_result, sources, mode)
+        answer_source = "retrieved_document_evidence_llm_synthesis"
+        valid, reason = validate_rag_answer(resolved_question, answer, sources)
+        log_event(logger, "RAG_ANSWER_VALIDATION", request_id=request_id,
+                  valid=valid, reason=reason, sources=len(sources))
+        if valid:
+            answer_validation = "citation_and_numeric_checks_passed"
         else:
-            answer = _synthesise(resolved_question, history, route, sql_result, sources, mode)
-            answer_source = "retrieved_document_evidence_llm_synthesis"
-            valid, reason = validate_rag_answer(resolved_question, answer, sources)
-            log_event(logger, "RAG_ANSWER_VALIDATION", request_id=request_id,
-                      valid=valid, reason=reason, sources=len(sources))
-            if valid:
-                answer_validation = "citation_and_numeric_checks_passed"
+            fallback = render_deterministic_rag_answer(resolved_question, sources)
+            if fallback is not None:
+                answer = fallback
+                answer_source = "retrieved_document_evidence_extractive_fallback"
+                answer_validation = f"generated_answer_rejected:{reason}"
             else:
-                fallback = render_deterministic_rag_answer(resolved_question, sources)
-                if fallback is not None:
-                    answer = fallback
-                    answer_source = "retrieved_document_evidence_extractive_fallback"
-                    answer_validation = f"generated_answer_rejected:{reason}"
-                else:
-                    answer_validation = "withheld_unverified_rag_answer"
-                    answer = (
-                        "I retrieved relevant document passages, but I could not verify every factual claim "
-                        "and citation in the drafted answer. I am withholding the unverified explanation "
-                        "rather than risk giving you an incorrect rule. Please narrow the question to a "
-                        "specific clause or format."
-                    )
+                answer_validation = "withheld_unverified_rag_answer"
+                answer = (
+                    "I retrieved relevant document passages, but I could not verify every factual claim "
+                    "and citation in the drafted answer. I am withholding the unverified explanation "
+                    "rather than risk giving you an incorrect rule. Please narrow the question to a "
+                    "specific clause or format."
+                )
     elif sql_result:
         answer = format_sql_answer(plan, sql_result)
         answer_source = "executed_sql_rows_deterministic_renderer"

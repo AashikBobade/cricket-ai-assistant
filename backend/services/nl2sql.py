@@ -404,7 +404,12 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
         if name not in allowed and name not in cte_names:
             raise ValueError(f"Unregistered table: {table.name}")
 
-    if question:
+    # These lexical checks protect legacy template/fallback routes.  The tool
+    # planner already supplies an explicit SQL action and must be judged by the
+    # schema, AST and execution result instead of being forced into an unrelated
+    # question-shaped template (for example, a head-to-head match as team wins).
+    is_tool_plan = bool(query_plan and query_plan.get("execution_mode") == "llm_tool_planner")
+    if question and not is_tool_plan:
         lowered_question = question.lower()
         normalized_sql = re.sub(r"\s+", " ", sql.lower())
         referenced_columns = {column.name.lower() for column in tree.find_all(exp.Column)}
@@ -561,10 +566,11 @@ def run_nl2sql(
     dataset_scope: str = "all",
     request_id: str | None = None,
     query_plan: dict[str, Any] | None = None,
+    sql_override: str | None = None,
 ) -> dict[str, Any]:
     request_id = request_id or str(uuid.uuid4())
-    attempts = 2 if settings.sql_retry_once else 1
-    sql = generate_sql(question, history, dataset_scope, query_plan=query_plan)
+    attempts = 1 if sql_override else (2 if settings.sql_retry_once else 1)
+    sql = sql_override or generate_sql(question, history, dataset_scope, query_plan=query_plan)
     logger.info(
         "SQL_GENERATED\nSQL:\n%s\nrequest_id=%s dataset_scope=%s",
         sql, request_id, dataset_scope,

@@ -111,7 +111,11 @@ def init_db() -> None:
                 status TEXT NOT NULL DEFAULT 'ready',
                 notes TEXT DEFAULT '',
                 source_path TEXT,
-                match_fingerprint TEXT
+                match_fingerprint TEXT,
+                source_url TEXT,
+                source_license TEXT,
+                retrieved_at TEXT,
+                ingestion_version TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_datasets_imported
                 ON datasets(imported_at DESC);
@@ -212,6 +216,10 @@ def init_db() -> None:
         _ensure_column(con, "tables_catalog", "document_id", "TEXT")
         _ensure_column(con, "datasets", "source_path", "TEXT")
         _ensure_column(con, "datasets", "match_fingerprint", "TEXT")
+        _ensure_column(con, "datasets", "source_url", "TEXT")
+        _ensure_column(con, "datasets", "source_license", "TEXT")
+        _ensure_column(con, "datasets", "retrieved_at", "TEXT")
+        _ensure_column(con, "datasets", "ingestion_version", "TEXT")
 
         try:
             con.execute(
@@ -602,8 +610,9 @@ def add_dataset(record: dict[str, Any]) -> None:
             """INSERT INTO datasets (
                 dataset_id, dataset_name, source_filename, source_sha256, source_type,
                 imported_at, matches_count, deliveries_count, competitions_json,
-                seasons_json, start_date, end_date, status, notes, source_path, match_fingerprint
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                seasons_json, start_date, end_date, status, notes, source_path, match_fingerprint,
+                source_url, source_license, retrieved_at, ingestion_version
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 record["dataset_id"], record["dataset_name"], record["source_filename"],
                 record.get("source_sha256"), record.get("source_type", "cricsheet_zip"),
@@ -614,6 +623,8 @@ def add_dataset(record: dict[str, Any]) -> None:
                 record.get("start_date"), record.get("end_date"),
                 record.get("status", "ready"), record.get("notes", ""),
                 record.get("source_path"), record.get("match_fingerprint"),
+                record.get("source_url"), record.get("source_license"),
+                record.get("retrieved_at"), record.get("ingestion_version"),
             ),
         )
 

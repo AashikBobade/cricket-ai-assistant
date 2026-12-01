@@ -189,8 +189,9 @@ def test_custom_sql_cannot_omit_an_explicit_resolved_entity():
         )
 
 
-def test_quick_rag_uses_cited_evidence_without_calling_the_generation_model(monkeypatch):
+def test_quick_rag_synthesises_from_cited_evidence(monkeypatch):
     from backend.agents import graph
+    from backend.query.models import QueryPlan
 
     source = {
         "document_id": "test-rulebook",
@@ -201,15 +202,30 @@ def test_quick_rag_uses_cited_evidence_without_calling_the_generation_model(monk
         "format_scope": "ALL_FORMATS",
         "requested_format": "ALL_FORMATS",
     }
+    monkeypatch.setattr(
+        graph,
+        "build_tool_plan",
+        lambda *args, **kwargs: QueryPlan(
+            original_question="What are the rules for a wide ball?",
+            resolved_question="What are the rules for a wide ball?",
+            route="rag",
+            operation="document_question",
+            tool_action="rag",
+            execution_mode="llm_tool_planner",
+        ),
+    )
     monkeypatch.setattr(graph, "_retrieve", lambda *args, **kwargs: [source])
     monkeypatch.setattr(
         graph,
         "_synthesise",
-        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("Quick RAG must not call the generator")),
+        lambda *args, **kwargs: (
+            "The retrieved rule is stated in this passage. "
+            "[rules.pdf, page 7, Example rule]"
+        ),
     )
 
     result = graph.run_chat("What are the rules for a wide ball?", mode="quick")
 
-    assert result["provenance"]["answer_source"] == "retrieved_document_evidence_extractive"
+    assert result["provenance"]["answer_source"] == "retrieved_document_evidence_llm_synthesis"
     assert "The retrieved rule is stated in this passage" in result["answer"]
     assert "[rules.pdf, page 7, Example rule]" in result["answer"]
