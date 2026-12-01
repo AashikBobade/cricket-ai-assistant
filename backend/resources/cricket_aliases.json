@@ -368,91 +368,6 @@
       "Varun C"
     ]
   },
-  "teams": {
-    "Chennai Super Kings": [
-      "CSK"
-    ],
-    "Mumbai Indians": [
-      "MI"
-    ],
-    "Royal Challengers Bengaluru": [
-      "RCB",
-      "Royal Challengers Bangalore",
-      "Bangalore",
-      "Bengaluru"
-    ],
-    "Kolkata Knight Riders": [
-      "KKR"
-    ],
-    "Delhi Capitals": [
-      "DC",
-      "Delhi Daredevils",
-      "DD"
-    ],
-    "Punjab Kings": [
-      "PBKS",
-      "Kings XI Punjab",
-      "KXIP"
-    ],
-    "Rajasthan Royals": [
-      "RR"
-    ],
-    "Sunrisers Hyderabad": [
-      "SRH"
-    ],
-    "Gujarat Titans": [
-      "GT"
-    ],
-    "Lucknow Super Giants": [
-      "LSG"
-    ],
-    "Deccan Chargers": [
-      "DCG",
-      "Deccan"
-    ],
-    "Kochi Tuskers Kerala": [
-      "KTK",
-      "Kochi Tuskers"
-    ],
-    "Pune Warriors": [
-      "PWI",
-      "Pune Warriors India"
-    ],
-    "Rising Pune Supergiant": [
-      "RPS",
-      "Rising Pune Supergiants"
-    ],
-    "Gujarat Lions": [
-      "GL"
-    ]
-  },
-  "competitions": {
-    "Indian Premier League": [
-      "IPL",
-      "Indian Premier League"
-    ],
-    "SA20": [
-      "SA20",
-      "South Africa T20",
-      "South African T20 League"
-    ],
-    "Big Bash League": [
-      "BBL",
-      "Big Bash"
-    ],
-    "Pakistan Super League": [
-      "PSL",
-      "Pakistan Super League"
-    ],
-    "Caribbean Premier League": [
-      "CPL",
-      "Caribbean Premier League"
-    ],
-    "The Hundred": [
-      "The Hundred",
-      "Hundred"
-    ]
-  },
   "terms": {
     "how's that": [
       "appeal",
@@ -561,7 +476,10 @@
       "reverse swing bowling"
     ],
     "retired hurt": [
-      "retired hurt batter"
+      "retired hurt batter",
+      "batter retiring",
+      "retired not out",
+      "illness injury unavoidable cause"
     ],
     "obstructing the field": [
       "obstructing the field dismissal"
@@ -718,5 +636,116 @@
     "Avesh": "A Khan",
     "Varun Chakravarthy": "CV Varun",
     "Varun C": "CV Varun"
+  },
+  "team_aliases_by_competition": {
+    "Indian Premier League": {
+      "Chennai Super Kings": [
+        "CSK"
+      ],
+      "Mumbai Indians": [
+        "MI"
+      ],
+      "Royal Challengers Bengaluru": [
+        "RCB",
+        "Royal Challengers Bangalore",
+        "Bangalore",
+        "Bengaluru"
+      ],
+      "Kolkata Knight Riders": [
+        "KKR"
+      ],
+      "Delhi Capitals": [
+        "DC",
+        "Delhi Daredevils",
+        "DD"
+      ],
+      "Punjab Kings": [
+        "PBKS",
+        "Kings XI Punjab",
+        "KXIP"
+      ],
+      "Rajasthan Royals": [
+        "RR"
+      ],
+      "Sunrisers Hyderabad": [
+        "SRH"
+      ],
+      "Gujarat Titans": [
+        "GT"
+      ],
+      "Lucknow Super Giants": [
+        "LSG"
+      ],
+      "Deccan Chargers": [
+        "DCG",
+        "Deccan"
+      ],
+      "Kochi Tuskers Kerala": [
+        "KTK",
+        "Kochi Tuskers"
+      ],
+      "Pune Warriors": [
+        "PWI",
+        "Pune Warriors India"
+      ],
+      "Rising Pune Supergiant": [
+        "RPS",
+        "Rising Pune Supergiants"
+      ],
+      "Gujarat Lions": [
+        "GL"
+      ]
+    }
+  },
+  "player_identity": {
+    "V Kohli": {
+      "full_name": "Virat Kohli",
+      "nicknames": [
+        "Virat",
+        "VK",
+        "King Kohli"
+      ],
+      "scorecard_label": "V Kohli",
+      "provenance": "curated_project_alias_registry",
+      "note": "Identity labels are curated reference metadata; match statistics are queried separately from imported records.",
+      "verification_status": "curated_local_metadata",
+      "source_note": "Maintained in this project as curated identity metadata; not sourced from Cricsheet match records or an external live profile feed."
+    },
+    "RG Sharma": {
+      "full_name": "Rohit Sharma",
+      "nicknames": [
+        "Rohit",
+        "Hitman"
+      ],
+      "scorecard_label": "RG Sharma",
+      "provenance": "curated_project_alias_registry_with_external_reference",
+      "note": "Identity labels are curated reference metadata; match statistics are queried separately from imported records.",
+      "verification_status": "nickname_verified_against_publisher_and_board_profiles",
+      "source_note": "The Hitman nickname is supported by the BCCI player profile and a Mumbai Indians feature explaining its origin. These references are stored locally; the application does not fetch them live.",
+      "sources": [
+        {
+          "name": "BCCI player profile",
+          "url": "https://live-bccitv.epicon.in/players/6/rohit-sharma?platform=international&type=men",
+          "supports": [
+            "Hitman"
+          ],
+          "checked_at": "2026-11-30"
+        },
+        {
+          "name": "Mumbai Indians — From Ro-HIT to Hitman",
+          "url": "https://www.mumbaiindians.com/news/from-ro-hit-to-hitman",
+          "supports": [
+            "Hitman",
+            "nickname_origin"
+          ],
+          "checked_at": "2026-11-30"
+        }
+      ]
+    }
+  },
+  "competition_catalog_policy": {
+    "source_of_truth": "Imported dataset metadata and distinct competition values in the match catalogue",
+    "resolution": "Canonical competition names are loaded at runtime; common abbreviations are derived from canonical-name initials when unambiguous.",
+    "custom_aliases_optional": true
   }
 }

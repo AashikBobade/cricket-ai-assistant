@@ -21,18 +21,28 @@ def _entity_match(column: str, value: Any) -> str:
     return f"{column} ILIKE '{escaped}'"
 
 
-def _canonical_team_case(column: str) -> str:
-    """Return a CASE expression mapping historical team labels to franchises.
+def _canonical_team_case(column: str, competition: str | None = None) -> str:
+    """Canonicalize team labels only with the registry for their competition.
 
-    Team labels in Cricsheet change over time (for example, Royal Challengers
-    Bangalore and Royal Challengers Bengaluru). Counts and lists must group
-    those labels under one stable franchise identity while leaving unknown
-    labels untouched. Ambiguous aliases are deliberately excluded.
+    The default is deliberately identity-preserving: a new competition must not
+    inherit another competition's historical team aliases merely because a label matches.
+    Competition-specific mappings live in cricket_aliases.json and are data, not
+    application branches.
     """
+    if not competition:
+        return column
     from backend.entities.resolver import load_aliases, normalize_key
 
+    resource = load_aliases()
+    by_competition = resource.get("team_aliases_by_competition", {})
+    if not isinstance(by_competition, dict):
+        return column
+    selected = next((value for key, value in by_competition.items() if normalize_key(key) == normalize_key(competition)), {})
+    if not isinstance(selected, dict) or not selected:
+        return column
+
     alias_targets: dict[str, set[str]] = {}
-    for canonical, aliases in load_aliases().get("teams", {}).items():
+    for canonical, aliases in selected.items():
         values = [canonical, *(aliases if isinstance(aliases, list) else [])]
         for value in values:
             key = normalize_key(str(value))
@@ -204,8 +214,8 @@ def compile_query_plan(plan: dict[str, Any]) -> str | None:
         # Canonicalize each side before DISTINCT/GROUP BY so a renamed franchise
         # is counted once across all imported seasons and dataset versions.
         team_union = (
-            f"SELECT {_canonical_team_case('team1')} AS team, competition, season, match_type FROM matches "
-            f"UNION ALL SELECT {_canonical_team_case('team2')} AS team, competition, season, match_type FROM matches"
+            f"SELECT {_canonical_team_case('team1', plan.get('competition'))} AS team, competition, season, match_type FROM matches "
+            f"UNION ALL SELECT {_canonical_team_case('team2', plan.get('competition'))} AS team, competition, season, match_type FROM matches"
         )
         where = _where(plan, source="matches")
         if operation == "team_count":
@@ -229,14 +239,52 @@ def compile_query_plan(plan: dict[str, Any]) -> str | None:
     if operation == "match_count":
         return f"SELECT COUNT(*) AS total_matches FROM matches WHERE {_where(plan, source='matches')}"
 
+    if operation == "latest_match":
+        where = _where(plan, source="matches")
+        return (
+            "SELECT match_date, team1, team2, winner, competition, season FROM matches "
+            f"WHERE {where} ORDER BY CAST(match_date AS DATE) DESC NULLS LAST, match_id DESC LIMIT 1"
+        )
+
+    if operation == "team_win_rate":
+        # Both sides of a fixture count as an appearance.  The same
+        # competition-specific canonicalisation is applied to a side and the
+        # recorded winner before comparing them, so renamed franchises are not
+        # split into separate historical teams.
+        team1 = _canonical_team_case("team1", plan.get("competition"))
+        team2 = _canonical_team_case("team2", plan.get("competition"))
+        winner = _canonical_team_case("winner", plan.get("competition"))
+        team_union = (
+            f"SELECT {team1} AS team, {winner} AS winner, competition, season, match_type FROM matches "
+            f"UNION ALL SELECT {team2} AS team, {winner} AS winner, competition, season, match_type FROM matches"
+        )
+        where = _where(plan, source="matches")
+        rank = max(1, min(int(plan.get("rank") or 1), 100))
+        limit = max(1, min(int(plan.get("limit") or 1), 50))
+        tail = f"LIMIT {limit}" if limit > 1 and rank == 1 else f"LIMIT 1 OFFSET {rank - 1}"
+        return (
+            "SELECT team, COUNT(*) AS matches_played, "
+            "ROUND(100.0 * SUM(CASE WHEN winner = team THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) "
+            f"AS win_percentage FROM ({team_union}) AS team_rows WHERE {where} "
+            "AND team IS NOT NULL AND TRIM(CAST(team AS VARCHAR)) <> '' "
+            f"GROUP BY team ORDER BY win_percentage DESC NULLS LAST, matches_played DESC, team ASC {tail}"
+        )
+
     if operation == "team_wins":
         where = _where(plan, source="matches")
         team = plan.get("entity")
+        # Apply the same competition-specific historical-name normalization used
+        # by team inventories. Without a registry for this competition, preserve
+        # the source winner value exactly.
+        winner_expr = _canonical_team_case("winner", plan.get("competition"))
         if team:
-            where += f" AND winner {_like(team)}"
+            where += f" AND {winner_expr} {_like(team)}"
+        rank = max(1, min(int(plan.get("rank") or 1), 100))
+        limit = max(1, min(int(plan.get("limit") or 1), 50))
+        tail = f"LIMIT {limit}" if limit > 1 and rank == 1 else f"LIMIT 1 OFFSET {rank - 1}"
         return (
-            f"SELECT winner AS team, COUNT(*) AS wins FROM matches WHERE {where} "
-            "AND winner IS NOT NULL GROUP BY winner ORDER BY wins DESC, team ASC LIMIT 20"
+            f"SELECT {winner_expr} AS team, COUNT(*) AS wins FROM matches WHERE {where} "
+            f"AND winner IS NOT NULL GROUP BY {winner_expr} ORDER BY wins DESC, team ASC {tail}"
         )
 
     return None

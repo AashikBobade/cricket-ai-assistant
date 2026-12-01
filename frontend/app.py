@@ -210,6 +210,11 @@ def render_message(message: dict[str, Any]) -> None:
             with st.expander("Deep Mode checks", expanded=False):
                 st.json(tasks)
 
+        provenance = message.get("provenance")
+        if provenance:
+            with st.expander("Answer trace", expanded=False):
+                st.json(provenance)
+
         for warning in message.get("warnings") or []:
             st.warning(warning)
 

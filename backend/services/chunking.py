@@ -5,19 +5,78 @@ from typing import Any
 from backend.config import settings
 
 
-def _split_text(text: str, max_words: int, overlap: int) -> list[str]:
-    words = text.split()
-    if len(words) <= max_words:
-        return [text.strip()] if text.strip() else []
+def _safe_cut(text: str, start: int, limit: int) -> int:
+    """Choose a readable cut point without ever exceeding the character limit."""
+    end = min(start + limit, len(text))
+    if end == len(text):
+        return end
+    window = text[start:end]
+    candidates = [
+        window.rfind("\n\n"), window.rfind(". "), window.rfind("! "),
+        window.rfind("? "), window.rfind("; "), window.rfind(", "), window.rfind(" "),
+    ]
+    cut = max(candidates)
+    # A cut near the start gives an unhelpful tiny chunk; a hard limit is safer
+    # for long table rows and malformed extraction output.
+    return end if cut < max(80, limit // 3) else start + cut + 1
+
+
+def _split_long_block(text: str, max_chars: int, overlap_chars: int) -> list[str]:
     chunks: list[str] = []
     start = 0
-    while start < len(words):
-        end = min(start + max_words, len(words))
-        chunks.append(" ".join(words[start:end]))
-        if end == len(words):
+    while start < len(text):
+        end = _safe_cut(text, start, max_chars)
+        part = text[start:end].strip()
+        if part:
+            chunks.append(part)
+        if end >= len(text):
             break
-        start = max(end - overlap, start + 1)
+        next_start = max(end - overlap_chars, start + 1)
+        # Start the overlap on a word boundary where possible.
+        while next_start < end and not text[next_start - 1].isspace():
+            next_start += 1
+        start = next_start
     return chunks
+
+
+def _split_text(text: str, max_words: int, overlap: int) -> list[str]:
+    """Split by paragraphs first, with a strict character cap as a backstop."""
+    del max_words, overlap  # Retained in the signature for compatibility with callers.
+    cleaned = re.sub(r"\r\n?", "\n", text).strip()
+    if not cleaned:
+        return []
+    max_chars = max(400, settings.chunk_max_chars)
+    overlap_chars = min(max(0, settings.chunk_overlap_chars), max_chars // 3)
+    paragraphs = [re.sub(r"\s+", " ", part).strip() for part in re.split(r"\n\s*\n+", cleaned)]
+    paragraphs = [part for part in paragraphs if part]
+    chunks: list[str] = []
+    buffer = ""
+    for paragraph in paragraphs:
+        if len(paragraph) > max_chars:
+            if buffer:
+                chunks.append(buffer)
+                buffer = ""
+            chunks.extend(_split_long_block(paragraph, max_chars, overlap_chars))
+            continue
+        candidate = f"{buffer}\n\n{paragraph}" if buffer else paragraph
+        if len(candidate) <= max_chars:
+            buffer = candidate
+        else:
+            chunks.append(buffer)
+            buffer = paragraph
+    if buffer:
+        chunks.append(buffer)
+    return chunks
+
+
+def _is_navigation_only(section: str, text: str) -> bool:
+    """Exclude table-of-contents blocks that would otherwise dominate keyword hits."""
+    label = re.sub(r"\s+", " ", section).strip().casefold()
+    if label not in {"contents", "table of contents"}:
+        return False
+    lines = [line for line in text.splitlines() if line.strip()]
+    dotted_lines = sum(1 for line in lines if re.search(r"(?:\.{3,}|…)", line))
+    return len(lines) >= 3 and dotted_lines / len(lines) >= 0.5
 
 
 def chunk_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -34,6 +93,8 @@ def chunk_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         page = item.get("page_number")
         section = str(item.get("section") or "Document")
+        if _is_navigation_only(section, text):
+            continue
         key = (int(page) if page is not None else None, section)
         if key not in grouped:
             grouped[key] = []

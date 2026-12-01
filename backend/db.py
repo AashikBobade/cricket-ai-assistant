@@ -145,6 +145,7 @@ def init_db() -> None:
                 tasks_json TEXT,
                 warnings_json TEXT,
                 query_plan_json TEXT,
+                provenance_json TEXT,
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (conversation_id)
                     REFERENCES conversations(conversation_id) ON DELETE CASCADE
@@ -206,6 +207,7 @@ def init_db() -> None:
         _ensure_column(con, "chat_messages", "tasks_json", "TEXT")
         _ensure_column(con, "chat_messages", "warnings_json", "TEXT")
         _ensure_column(con, "chat_messages", "query_plan_json", "TEXT")
+        _ensure_column(con, "chat_messages", "provenance_json", "TEXT")
         _ensure_column(con, "chat_messages", "created_at", "TEXT")
         _ensure_column(con, "tables_catalog", "document_id", "TEXT")
         _ensure_column(con, "datasets", "source_path", "TEXT")
@@ -717,12 +719,15 @@ def get_conversation(conversation_id: str) -> dict[str, Any] | None:
         ).fetchall()
     result = dict(conversation)
     result["messages"] = []
-    json_columns = ("rows_json", "sources_json", "tasks_json", "warnings_json", "query_plan_json")
+    json_columns = (
+        "rows_json", "sources_json", "tasks_json", "warnings_json", "query_plan_json",
+        "provenance_json",
+    )
     for message in messages:
         item = dict(message)
         for column in json_columns:
             value = item.pop(column, None)
-            fallback = "null" if column == "query_plan_json" else "[]"
+            fallback = "null" if column in {"query_plan_json", "provenance_json"} else "[]"
             item[column.removesuffix("_json")] = json.loads(value or fallback)
         result["messages"].append(item)
     return result
@@ -740,6 +745,7 @@ def append_message(
     tasks: list[dict[str, Any]] | None = None,
     warnings: list[str] | None = None,
     query_plan: dict[str, Any] | None = None,
+    provenance: dict[str, Any] | None = None,
 ) -> str:
     message_id = str(uuid.uuid4())
     timestamp = now_iso()
@@ -747,13 +753,14 @@ def append_message(
         con.execute(
             """INSERT INTO chat_messages (
                 message_id, conversation_id, role, content, mode, route, sql,
-                rows_json, sources_json, tasks_json, warnings_json, query_plan_json, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                rows_json, sources_json, tasks_json, warnings_json, query_plan_json, provenance_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 message_id, conversation_id, role, content, mode, route, sql,
                 json.dumps(rows or [], default=str), json.dumps(sources or [], default=str),
                 json.dumps(tasks or [], default=str), json.dumps(warnings or [], default=str),
                 json.dumps(query_plan, default=str) if query_plan else None,
+                json.dumps(provenance, default=str) if provenance else None,
                 timestamp,
             ),
         )

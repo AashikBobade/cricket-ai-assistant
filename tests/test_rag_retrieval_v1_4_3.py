@@ -1,32 +1,28 @@
 """Targeted regression tests for cricket-law RAG retrieval misses."""
 
-from backend.services.retrieval import _query_variants, _section_target_score
+from backend.services.retrieval import _query_variants
 from evaluation.run_rag_eval import _target_hit, _targets
 
 
-def test_wide_dismissal_query_expands_to_out_from_a_wide_clause():
+def test_wide_dismissal_query_preserves_the_user_question_without_clause_injection():
     variants = _query_variants("Can a batter be dismissed from a wide ball?")
-    assert any("22.9 Out from a Wide" in variant for variant in variants)
-    assert _section_target_score("22.9 Out from a Wide", ("22.9 out from a wide",)) > 0
+    assert variants == ["Can a batter be dismissed from a wide ball?"]
 
 
-def test_wide_valid_delivery_query_targets_validity_of_balls():
+def test_wide_valid_delivery_query_does_not_inject_a_clause_number():
     variants = _query_variants("Does a wide ball count as a valid delivery?")
-    assert any("17.3 Validity of balls" in variant for variant in variants)
-    assert _section_target_score("17.3 Validity of balls", ("17.3 validity of balls",)) > 0
+    assert all("clause" not in variant.casefold() for variant in variants)
 
 
-def test_no_ball_penalty_query_targets_penalty_heading():
+def test_no_ball_penalty_query_does_not_inject_a_clause_heading():
     variants = _query_variants("What is the penalty for a no-ball?")
-    assert any("Penalty for a No ball" in variant for variant in variants)
-    assert _section_target_score(
-        "21.15 Penalty for a No ball", ("penalty for a no ball",)
-    ) > 0
+    assert all("clause" not in variant.casefold() for variant in variants)
 
 
-def test_retired_hurt_query_expands_to_retiring_a_batter_provision():
+def test_retired_hurt_query_uses_registry_terminology_without_a_clause_template():
     variants = _query_variants("What does retired hurt mean in the playing conditions?")
-    assert any("retiring a batter" in variant.lower() for variant in variants)
+    assert any("batter retiring" in variant.lower() for variant in variants)
+    assert all("25.4" not in variant for variant in variants)
     targets = _targets("What does retired hurt mean in the playing conditions?")
     hit = {
         "section": "25.4 Batter retiring",

@@ -2,7 +2,7 @@
   "stage": "live_duckdb_integration",
   "passed": true,
   "database": {
-    "database_path": "/Users/aashik/Downloads/universal-ai-assistant/data/cricket/cricket_catalog.duckdb",
+    "database_path": "/Users/aashik/Downloads/cricket-ai-assistant/data/cricket/cricket_catalog.duckdb",
     "tables": [
       "deliveries_all",
       "matches_all"
@@ -15,36 +15,7 @@
     ],
     "season_count": 23,
     "ipl_competition_label": "Indian Premier League",
-    "observed_franchise_remaps": [
-      {
-        "canonical": "Royal Challengers Bengaluru",
-        "observed_aliases": [
-          "Royal Challengers Bengaluru",
-          "Royal Challengers Bangalore"
-        ]
-      },
-      {
-        "canonical": "Delhi Capitals",
-        "observed_aliases": [
-          "Delhi Capitals",
-          "Delhi Daredevils"
-        ]
-      },
-      {
-        "canonical": "Punjab Kings",
-        "observed_aliases": [
-          "Punjab Kings",
-          "Kings XI Punjab"
-        ]
-      },
-      {
-        "canonical": "Rising Pune Supergiant",
-        "observed_aliases": [
-          "Rising Pune Supergiant",
-          "Rising Pune Supergiants"
-        ]
-      }
-    ],
+    "observed_franchise_remaps": [],
     "sample_player_used": "AB de Villiers"
   },
   "checks": [
@@ -57,7 +28,7 @@
     {
       "name": "Historical IPL aliases canonicalized",
       "passed": true,
-      "remap_groups_observed": 4
+      "remap_groups_observed": 0
     },
     {
       "name": "IPL exact competition filter",

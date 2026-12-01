@@ -29,7 +29,7 @@ open -a Ollama
 ### 3. Start Qdrant
 
 ```bash
-cd ~/Downloads/universal-ai-assistant && docker compose up -d
+cd ~/Downloads/cricket-ai-assistant && docker compose up -d
 ```
 
 ### 4. Start the backend
@@ -37,7 +37,7 @@ cd ~/Downloads/universal-ai-assistant && docker compose up -d
 Open a **new Terminal window/tab**:
 
 ```bash
-cd ~/Downloads/universal-ai-assistant && source .venv/bin/activate && uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+cd ~/Downloads/cricket-ai-assistant && source .venv/bin/activate && uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Keep this terminal open.
@@ -47,7 +47,7 @@ Keep this terminal open.
 Open **another new Terminal window/tab**:
 
 ```bash
-cd ~/Downloads/universal-ai-assistant && source .venv/bin/activate && streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8501
+cd ~/Downloads/cricket-ai-assistant && source .venv/bin/activate && streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
 Keep this terminal open.
@@ -228,7 +228,7 @@ top -o cpu
 3. Stop Qdrant from any terminal:
 
 ```bash
-cd ~/Downloads/universal-ai-assistant && docker compose stop
+cd ~/Downloads/cricket-ai-assistant && docker compose stop
 ```
 
 Docker Desktop and Ollama can remain open in the background. You do not need to stop them every day.

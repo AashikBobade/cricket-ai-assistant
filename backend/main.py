@@ -10,6 +10,7 @@ from backend import db
 from backend.agents.graph import run_chat
 from backend.config import settings
 from backend.logging_config import configure_logging
+from backend.observability import bind_log_context, log_event
 from backend.models import ChatRequest, ConversationCreate
 from backend.services import dataset_store
 from backend.services.ingestion import ingest_file
@@ -26,7 +27,7 @@ _runtime_state = {"qdrant_ready": False, "startup_complete": False}
 
 app = FastAPI(
     title="Cricket AI",
-    version="1.4.0",
+    version="1.5.0",
     description="Local cricket analytics and document-grounded knowledge assistant.",
 )
 app.add_middleware(
@@ -52,7 +53,7 @@ def startup() -> None:
         if migrated:
             logger.info("LEGACY_DATASET_MIGRATION_COMPLETE count=%s", len(migrated))
     except Exception:
-        # Do not make the API unavailable; surface the problem in errors.log/console.
+        # Do not make the API unavailable; surface the problem in the unified log/console.
         logger.exception("LEGACY_DATASET_MIGRATION_FAILED")
     try:
         from backend.entities.catalog import refresh_player_catalog
@@ -62,7 +63,7 @@ def startup() -> None:
     _runtime_state["startup_complete"] = True
     startup_status = "ready" if _runtime_state["qdrant_ready"] else "degraded"
     logger.info(
-        "CRICKET_AI_STARTED version=1.4.0 status=%s qdrant_ready=%s metadata_db=%s duckdb=%s datasets=%s",
+        "CRICKET_AI_STARTED version=1.5.0 status=%s qdrant_ready=%s metadata_db=%s duckdb=%s datasets=%s",
         startup_status,
         _runtime_state["qdrant_ready"],
         settings.metadata_db,
@@ -265,36 +266,57 @@ def chat_endpoint(body: ChatRequest) -> dict:
     ]
     db.append_message(body.conversation_id, "user", body.question, mode=body.mode)
     request_id = str(uuid.uuid4())
-    try:
-        result = run_chat(
-            body.question,
-            body.mode,
-            history,
-            dataset_scope=body.dataset_scope,
-            request_id=request_id,
-        )
-        db.append_message(
-            body.conversation_id,
-            "assistant",
-            result["answer"],
-            mode=body.mode,
-            route=result.get("route"),
-            sql=result.get("sql"),
-            rows=result.get("rows"),
-            sources=result.get("sources"),
-            tasks=result.get("tasks"),
-            warnings=result.get("warnings"),
-            query_plan=result.get("query_plan"),
-        )
-        return {**result, "conversation_id": body.conversation_id}
-    except Exception as exc:
-        logger.exception("CHAT_ENDPOINT_FAILED request_id=%s conversation_id=%s", request_id, body.conversation_id)
-        error_message = "The chat request failed. Inspect logs/app.log, logs/sql.log and logs/rag.log."
-        db.append_message(
-            body.conversation_id,
-            "assistant",
-            error_message,
-            mode=body.mode,
-            warnings=[str(exc)],
-        )
-        raise HTTPException(status_code=500, detail=error_message) from exc
+    # Keep the context active through persistence and exception handling so every
+    # event for this API request is searchable in the same unified trace.
+    with bind_log_context(
+        request_id=request_id, conversation_id=body.conversation_id, mode=body.mode
+    ):
+        try:
+            log_event(
+                logger, "CHAT_ENDPOINT_RECEIVED", request_id=request_id,
+                conversation_id=body.conversation_id, mode=body.mode,
+                dataset_scope=body.dataset_scope, question=body.question[:500],
+                history_messages=len(history),
+            )
+            result = run_chat(
+                body.question,
+                body.mode,
+                history,
+                dataset_scope=body.dataset_scope,
+                request_id=request_id,
+                conversation_id=body.conversation_id,
+            )
+            db.append_message(
+                body.conversation_id,
+                "assistant",
+                result["answer"],
+                mode=body.mode,
+                route=result.get("route"),
+                sql=result.get("sql"),
+                rows=result.get("rows"),
+                sources=result.get("sources"),
+                tasks=result.get("tasks"),
+                warnings=result.get("warnings"),
+                query_plan=result.get("query_plan"),
+                provenance=result.get("provenance"),
+            )
+            log_event(
+                logger, "CHAT_ENDPOINT_PERSISTED", request_id=request_id,
+                conversation_id=body.conversation_id, route=result.get("route"),
+                answer_chars=len(str(result.get("answer") or "")),
+            )
+            return {**result, "conversation_id": body.conversation_id}
+        except Exception as exc:
+            logger.exception("CHAT_ENDPOINT_FAILED request_id=%s conversation_id=%s", request_id, body.conversation_id)
+            error_message = (
+                "The chat request failed. Inspect logs/cricket-ai.log and search by "
+                "request_id for the complete trace."
+            )
+            db.append_message(
+                body.conversation_id,
+                "assistant",
+                error_message,
+                mode=body.mode,
+                warnings=[str(exc)],
+            )
+            raise HTTPException(status_code=500, detail=error_message) from exc

@@ -1,18 +1,15 @@
 """Regression tests for the ICC 'retired hurt' retrieval terminology gap."""
 
-from backend.services.retrieval import _query_variants, _section_target_score
+from backend.services.retrieval import _query_variants
 from evaluation.run_rag_eval import _target_hit, _targets
 
 
-def test_retired_hurt_query_includes_exact_clause_body_lexical_variant():
+def test_retired_hurt_query_includes_registry_source_language():
     variants = _query_variants("What does retired hurt mean in the playing conditions?")
-    assert "batter retire illness injury unavoidable cause resume innings" in variants
-    assert any("25.4 Batter retiring" in variant for variant in variants)
-
-
-def test_retired_hurt_retrieval_targets_the_actual_icc_heading():
-    targets = ("25.4 batter retiring", "retired not out")
-    assert _section_target_score("25.4 Batter retiring", targets) > 0
+    combined = " ".join(variants).casefold()
+    assert "batter retiring" in combined
+    assert "illness injury unavoidable cause" in combined
+    assert "25.4" not in combined
 
 
 def test_retired_hurt_evaluation_accepts_canonical_clause_heading():
@@ -69,13 +66,13 @@ def test_hybrid_search_can_retrieve_the_retiring_clause_by_its_body_terms(monkey
 
     def fake_keyword_search(workspace_id, variant, **kwargs):
         searched.append(variant)
-        if variant == "batter retire illness injury unavoidable cause resume innings":
+        if "batter retiring" in variant.casefold():
             return [clause]
         return []
 
     monkeypatch.setattr(retrieval.db, "keyword_search", fake_keyword_search)
     hits = retrieval.hybrid_search("cricket", query, top_k=8)
 
-    assert "batter retire illness injury unavoidable cause resume innings" in searched
+    assert any("batter retiring" in item.casefold() for item in searched)
     assert hits
     assert hits[0]["section"] == "25.4 Batter retiring"

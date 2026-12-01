@@ -53,8 +53,9 @@ CRICKET_SEMANTICS = """CRICKET METRIC DEFINITIONS — FOLLOW EXACTLY:
 7. Team wins: group matches by matches.winner and COUNT(*) where winner IS NOT NULL.
 8. Matches per competition: group by competition. This is NOT the same as team wins.
 9. Never filter out wicket deliveries when calculating batter career/season runs.
-10. Use actual competition values supplied in schema. IPL may be stored as
-    'Indian Premier League'; never assume competition='IPL' exists literally.
+10. Resolve competition labels against the imported competition catalogue. Use the exact
+    canonical value exposed by the selected dataset scope; never assume a short alias
+    is stored literally. Team alias normalization must be scoped to that competition.
 11. Do not include or exclude Super Overs unless requested. State the scope if relevant.
 12. Team lists/counts must consider BOTH matches.team1 and matches.team2.
 13. A distinct team-name count is not necessarily a distinct franchise count: historical
@@ -62,6 +63,15 @@ CRICKET_SEMANTICS = """CRICKET METRIC DEFINITIONS — FOLLOW EXACTLY:
 14. For player-team association, use deliveries.batting_team for batter appearances
     and deliveries.bowling_team for bowler appearances. Do not guess a current franchise.
 15. Never invent columns. If required data is absent, explain the limitation.
+"""
+
+GENERIC_ANALYTICS_GUIDANCE = """GENERIC ANALYTICS GUIDE:
+- Fours/sixes by a batter are deliveries where batter_runs = 4 / 6; do not use total_runs.
+- Wides and no-balls are delivery counts using is_wide / is_no_ball = TRUE.
+- For a season breakdown, select and GROUP BY season. For a player comparison, return one row per
+  requested player and make every requested player filter explicit.
+- "Last" or "latest" match refers to MAX(match_date) within the requested filters; return the
+  matching match row(s), not an invented match summary.
 """
 
 
@@ -75,36 +85,24 @@ def _clean_sql(raw_sql: str) -> str:
 
 
 def _actual_competition(question: str, dataset_scope: str) -> str | None:
-    """Resolve a competition alias only when the question actually names one.
+    """Resolve an explicitly scoped competition, avoiding registry I/O otherwise."""
+    # Most deterministic templates intentionally aggregate across the selected
+    # dataset scope. Only consult the registry when the prompt contains a scope cue.
+    # This keeps simple questions (e.g. "Which team won the most matches?") free of
+    # unrelated metadata database access.
+    has_scope_cue = bool(
+        re.search(r"\b(?:in|for|during|competition|tournament|league|cup|series)\b", question, re.I)
+    )
+    if not has_scope_cue:
+        return None
 
-    This must remain lazy: ordinary questions such as team wins or top scorers do
-    not need the dataset registry, and deterministic SQL should be unit-testable
-    without opening the user's persistent metadata database.
-    """
-    lowered = question.lower()
-    mentions_ipl = bool(re.search(r"\bipl\b|indian premier league", lowered))
-    mentions_sa20 = bool(re.search(r"\bsa20\b", lowered))
-    if not mentions_ipl and not mentions_sa20:
-        return None
-    if mentions_ipl and mentions_sa20:
-        return None
+    from backend.entities.resolver import resolve_competition
 
     available: list[str] = []
     for dataset in db.list_datasets():
-        if dataset_scope == "all" or dataset["dataset_id"] == dataset_scope:
-            available.extend(dataset.get("competitions", []))
-
-    if mentions_ipl:
-        for value in available:
-            if "indian premier league" in value.lower() or value.lower() == "ipl":
-                return value
-        return None
-    if mentions_sa20:
-        for value in available:
-            if "sa20" in value.lower():
-                return value
-        return None
-    return None
+        if dataset_scope == "all" or dataset.get("dataset_id") == dataset_scope:
+            available.extend(str(value) for value in dataset.get("competitions", []) if str(value).strip())
+    return resolve_competition(question, sorted(set(available)))
 
 
 def deterministic_sql(question: str, dataset_scope: str = "all") -> str | None:
@@ -119,12 +117,12 @@ def deterministic_sql(question: str, dataset_scope: str = "all") -> str | None:
     player_team_match = re.search(
         r"\bwhich team(?:s)? (?:does|did) (?P<player>.+?) "
         r"(?:play for|play from|belong(?: to)?|represent)"
-        r"(?:\s+(?:in|for)\s+(?:the\s+)?(?:IPL|Indian Premier League|SA20))?\??$",
+        r"(?:\s+(?:in|for)\s+(?:the\s+)?[A-Za-z0-9][A-Za-z0-9 &\-\']*)?\??$",
         question.strip(), flags=re.IGNORECASE,
     ) or re.search(
         r"\bwhat team(?:s)? (?:does|did) (?P<player>.+?) "
         r"(?:play for|play from|belong(?: to)?|represent)"
-        r"(?:\s+(?:in|for)\s+(?:the\s+)?(?:IPL|Indian Premier League|SA20))?\??$",
+        r"(?:\s+(?:in|for)\s+(?:the\s+)?[A-Za-z0-9][A-Za-z0-9 &\-\']*)?\??$",
         question.strip(), flags=re.IGNORECASE,
     )
     if player_team_match:
@@ -331,8 +329,9 @@ def generate_sql(
     )
     prompt = f"""Generate exactly one read-only DuckDB SELECT query for the latest question.
 Use only the schema below. Never guess aliases or columns. Use actual competition values.
-For IPL requests, use the stored competition value (often 'Indian Premier League'), not
-an assumed literal competition='IPL'. Follow the metric definitions exactly.
+Resolve every named competition against the imported competition catalogue in the
+structured plan. Use the canonical stored competition value and preserve its exact scope.
+Never reuse a team-alias mapping from a different competition. Follow metric definitions exactly.
 Team wins MUST group matches by matches.winner, not by competition.
 Never join matches to deliveries merely to count matches; each delivery join multiplies match rows.
 If a match-level count ever requires a delivery join, use COUNT(DISTINCT matches.match_id).
@@ -343,6 +342,8 @@ A question asking standard overs in T20/ODI is a playing-conditions fact, not an
 Never generate SQL to answer greetings, capability questions or standard format-rule questions.
 
 {CRICKET_SEMANTICS}
+
+{GENERIC_ANALYTICS_GUIDANCE}
 
 DATA SCOPE: {dataset_scope}
 STRUCTURED QUERY PLAN (authoritative intent and filters):
@@ -416,7 +417,10 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
             re.search(r"\b(which|what) team\b.*\b(won|wins)\b", lowered_question)
             or re.search(r"\bmost (?:matches )?won\b|\bmost wins\b", lowered_question)
         )
-        if asks_team_wins:
+        # A latest-match lookup may naturally ask who won, but must select one
+        # dated match rather than aggregate a leaderboard by winner.
+        asks_latest_match = bool(re.search(r"\b(last|latest|most recent)\s+match\b", lowered_question))
+        if asks_team_wins and not asks_latest_match:
             if "winner" not in referenced_columns or "winner" not in group_columns:
                 raise ValueError(
                     "Team-win questions must group match rows by the matches.winner column."
@@ -496,6 +500,9 @@ def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
             raise ValueError("Player match counts must count distinct match appearances for the requested player.")
         if "batter" not in normalized or "bowler" not in normalized:
             raise ValueError("Player match appearances must include batting and bowling appearances.")
+    if operation == "custom_sql" and entity:
+        if normalize_sql_name(str(entity)) not in normalize_sql_name(sql):
+            raise ValueError("Generated analytics SQL omitted the resolved entity from the query plan.")
     if operation == "player_teams" and entity:
         required = ("batter", "bowler", "batting_team", "bowling_team")
         if any(column not in normalized for column in required):
@@ -506,7 +513,9 @@ def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
         if "team1" not in normalized or "team2" not in normalized:
             raise ValueError("Team name queries must inspect both teams in each match.")
     if operation == "team_wins":
-        if "winner" not in normalized or "group by winner" not in normalized:
+        # The compiler may group a canonical CASE expression containing winner,
+        # not the literal string `GROUP BY winner`.
+        if "winner" not in normalized or not re.search(r"group by[^;]*\bwinner\b", normalized):
             raise ValueError("Team-win queries must group by the recorded winner.")
     if operation == "rank_players" and metric == "batter_runs":
         if "group by batter" not in normalized or "sum(batter_runs)" not in normalized:

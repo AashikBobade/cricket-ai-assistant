@@ -7,7 +7,7 @@
   "recall_at_k": 1.0,
   "top_k": 8,
   "format_isolation_failures": 0,
-  "elapsed_seconds": 15.81,
+  "elapsed_seconds": 14.41,
   "results": [
     {
       "id": "RAG-001",

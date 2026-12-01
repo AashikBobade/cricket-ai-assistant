@@ -134,19 +134,17 @@ def test_simple_sql_formatter_uses_results_not_model_guessing():
     assert "Royal Challengers Bengaluru" in affiliation
 
 
-def test_wide_and_no_ball_query_expansions_target_core_clauses():
+def test_rule_query_expansions_preserve_user_wording_without_injecting_clauses():
     _require_backend_deps()
     from backend.services.retrieval import _query_variants
 
     wide = " ".join(_query_variants("What are the rules for a wide ball?" )).lower()
-    assert "22.1" in wide
-    assert "22.2" in wide
-    assert "22.3" in wide
-    assert "17.3" in wide
+    assert "wide ball" in wide
+    assert "clause 22" not in wide
 
     no_ball = " ".join(_query_variants("What are the rules regarding a no-ball in ODI?")).lower()
-    for clause in ("21.5", "21.6", "21.10", "21.15", "21.16", "21.17", "17.3"):
-        assert clause in no_ball
+    assert "no-ball" in no_ball
+    assert "clause 21" not in no_ball
 
 
 def test_chat_composer_is_compact_and_bottom_surface_transparent():

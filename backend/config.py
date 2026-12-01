@@ -40,6 +40,11 @@ class Settings(BaseSettings):
 
     chunk_words: int = 450
     chunk_overlap_words: int = 70
+    # Character limits are a hard guardrail for tables, contents pages and other
+    # extracted text with few spaces.  Word limits alone let those blocks produce
+    # multi-thousand-character embeddings and poor retrieval.
+    chunk_max_chars: int = 2600
+    chunk_overlap_chars: int = 240
     retrieval_top_k: int = 8
     retrieval_dense_candidates: int = 24
     retrieval_keyword_candidates: int = 24

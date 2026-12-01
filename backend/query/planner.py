@@ -19,6 +19,8 @@ from backend.entities.resolver import (
     extract_player_from_question,
     normalize_key,
     resolve_competition,
+    resolve_competitions,
+    resolve_team,
     load_aliases,
 )
 from backend.query.models import QueryPlan
@@ -29,6 +31,7 @@ _RULE_MARKERS = (
     "rule", "rules", "law", "laws", "playing condition", "appeal", "how's that", "wide",
     "hows that", "dismissal", "lbw", "no ball", "no-ball", "wide ball", "free hit",
     "powerplay", "drs", "review", "maiden over", "duck", "yorker", "googly",
+    "umpire", "umpires", "match official", "match officials",
 )
 _SQL_MARKERS = (
     "how many", "count", "number of", "total", "most", "highest", "lowest",
@@ -36,19 +39,143 @@ _SQL_MARKERS = (
     "match count", "wins", "team", "teams", "competition", "tournament", "scored",
 )
 
+# These are intent cues, not question/answer pairs.  They describe the shape of
+# an analytical request so unknown statistics can use the schema-grounded SQL
+# path instead of silently falling through to a general LLM answer.
+_CUSTOM_ANALYTICS_MARKERS = (
+    "average", "averages", "fours", "sixes", "boundary", "boundaries",
+    "dot ball", "dot balls", "no ball", "no balls", "wide", "wides",
+    "by season", "per season", "each season", "compare", "comparison",
+    "versus", " vs ", "last match", "latest match", "partnership",
+)
 
-def _available_competitions() -> list[str]:
+
+def _is_custom_analytics_question(normalized: str) -> bool:
+    """Return whether the request needs schema-grounded SQL beyond the compiler.
+
+    The fixed compiler remains the fast path for common, well-defined metrics.
+    This small classifier deliberately identifies *request shapes* rather than
+    maintaining a library of pre-written questions or answers.
+    """
+    has_marker = any(marker in normalized for marker in _CUSTOM_ANALYTICS_MARKERS)
+    has_data_shape = bool(re.search(
+        r"\b(how many|number of|total|most|highest|lowest|top|average|averages|"
+        r"by season|per season|each season|compare|comparison|versus|last match|latest match)\b",
+        normalized,
+    ))
+    # ``Does a wide count as a valid delivery?`` is a document question.  A
+    # count becomes an analytics request only with an aggregation shape such as
+    # "how many", "total", or "most" above.
+    rule_definition_shape = bool(re.search(
+        r"\b(what (?:is|are)|does|can|rule|rules|law|laws|valid delivery|legal delivery|"
+        r"dismiss(?:ed|al)?|count as)\b",
+        normalized,
+    )) and bool(re.search(
+        r"\b(no[ -]?ball|wide(?: ball)?|free hit|lbw|appeal|powerplay|run[ -]?out)\b",
+        normalized,
+    ))
+    return has_marker and has_data_shape and not rule_definition_shape
+
+
+def _is_latest_match_question(normalized: str) -> bool:
+    """Recognise a match-result lookup that the fixed compiler can execute."""
+    return bool(
+        re.search(r"\b(last|latest|most recent)\s+match\b", normalized)
+        and re.search(r"\b(who|which team|winner|won|result)\b", normalized)
+    )
+
+
+def _explicit_all_data_scope(normalized: str) -> bool:
+    """Whether the user intentionally clears prior competition/season scope."""
+    return bool(re.search(
+        r"\b(in total|overall|all[- ]time|across all(?: competitions| seasons)?|all competitions)\b",
+        normalized,
+    ))
+
+
+def _scope_only_fragment(text: str, plan: QueryPlan) -> bool:
+    """Recognize a short explicit scope patch such as ``in IPL?``.
+
+    It is safe only when a live catalogue already resolved the competition. The
+    caller still rejects unknown league-like labels before context is consulted.
+    """
+    if not plan.competition or plan.operation not in {"general_question", "concept_question"}:
+        return False
+    normalized = normalize_key(text)
+    return len(normalized.split()) <= 5 and bool(re.match(r"^(?:in|for|during|with)\s+", normalized))
+
+
+def _available_competitions(dataset_scope: str = "all") -> list[str]:
+    """Read competition names from the selected imported dataset scope."""
     try:
         from backend import db
         return sorted({
             str(value)
             for item in db.list_datasets()
+            if dataset_scope == "all" or item.get("dataset_id") == dataset_scope
             for value in item.get("competitions", [])
             if str(value).strip()
         })
     except Exception:
         logger.debug("COMPETITION_REGISTRY_UNAVAILABLE", exc_info=True)
         return []
+
+
+def _unregistered_competition_reference(
+    text: str, available_competitions: list[str]
+) -> str | None:
+    """Find an explicitly named league-like scope absent from the live registry.
+
+    This uses generic competition-type words rather than a list of tournament names.
+    A not-yet-imported league is rejected instead of inheriting another competition or
+    silently querying every imported competition.
+    """
+    if _has_rule_intent(text):
+        # Tokens such as LBW and DRS can follow prepositions too; they are not
+        # competition identifiers. Rule questions stay on the RAG route.
+        return None
+
+    generic_phrases = {
+        "all competitions", "all the competitions", "all imported competitions",
+        "all leagues", "all the leagues", "all tournaments", "all the tournaments",
+        "both competitions", "these competitions", "those competitions",
+        "available competitions", "the available competitions",
+        "imported competitions", "the imported competitions",
+    }
+
+    # Full names are recognized by generic suffixes such as League, Cup or Series.
+    # Split compound mentions so a known competition does not hide an unknown one.
+    full_name_pattern = (
+        r"\b(?:in|for|about|from|of)\s+(?:the\s+)?"
+        r"(?P<label>(?:[a-z0-9][a-z0-9&'’.-]*\s+){1,4}"
+        r"(?:leagues?|tournaments?|competitions?|cups?|series|championships?))\b"
+    )
+    for match in re.finditer(full_name_pattern, text, flags=re.IGNORECASE):
+        label = re.sub(r"\s+", " ", match.group("label")).strip(" .?!")
+        candidates = re.split(r"\s+(?:and|or|versus|vs\.?)\s+|[,/&]", label, flags=re.I)
+        for candidate in candidates:
+            candidate = re.sub(r"^(?:the|a)\s+", "", candidate.strip(), flags=re.I)
+            normalized_label = normalize_key(candidate)
+            if not normalized_label or normalized_label in generic_phrases:
+                continue
+            if resolve_competitions(candidate, available_competitions):
+                continue
+            if len(normalized_label.split()) >= 2:
+                return candidate
+
+    # Also catch an unknown uppercase abbreviation in an explicit scope position.
+    # Registered abbreviations are checked against the live catalogue before rejection.
+    for code in re.finditer(
+        r"\bin\s+(?:the\s+)?(?P<label>[A-Z][A-Z0-9]{1,5})\b",
+        text,
+    ):
+        candidate = code.group("label")
+        if normalize_key(candidate) in {"odi", "t20", "t20i", "test"}:
+            continue
+        if resolve_competitions(candidate, available_competitions):
+            continue
+        return candidate
+    return None
 
 
 def _extract_season(text: str) -> str | None:
@@ -148,12 +275,17 @@ def parse_question(
     *,
     available_competitions: list[str] | None = None,
     allow_dynamic_player_lookup: bool = True,
+    dataset_scope: str = "all",
 ) -> QueryPlan:
     """Extract the explicit intent, entities, metrics and filters from one question."""
     text = question.strip()
     lowered = text.casefold()
     normalized = normalize_key(text)
-    competition = resolve_competition(text, available_competitions or _available_competitions())
+    competition_inventory = (
+        available_competitions if available_competitions is not None else _available_competitions(dataset_scope)
+    )
+    mentioned_competitions = resolve_competitions(text, competition_inventory)
+    competition = mentioned_competitions[0] if mentioned_competitions else None
     formats = detect_requested_formats(text)
     format_value = formats[0] if len(formats) == 1 else None
     season = _extract_season(text)
@@ -164,7 +296,18 @@ def parse_question(
         canonical = extract_alias(text, "players")
         player = {"canonical_name": canonical, "matched_by": "alias", "confidence": 1.0} if canonical else None
     player_name = player.get("canonical_name") if player else None
-    team = extract_alias(text, "teams")
+    team_intent = bool(
+        re.search(r"\b(wins?|won|victories)\b", normalized)
+        or (
+            re.search(r"\b(runs?|wickets?|matches|games)\b", normalized)
+            and re.search(r"\b(by|for|of)\b", normalized)
+        )
+    )
+    team_resolution = (
+        resolve_team(text, competition=competition, dataset_scope=dataset_scope)
+        if team_intent else None
+    )
+    team = team_resolution.get("canonical_name") if team_resolution else None
 
     plan = QueryPlan(
         original_question=text,
@@ -180,7 +323,99 @@ def parse_question(
         retrieval_query=text,
         retrieval_terms=[],
         confidence=0.5,
+        slot_sources={
+            key: "question"
+            for key, value in {
+                "competition": competition,
+                "format": format_value,
+                "season": season,
+                "entity": player_name or team,
+            }.items()
+            if value is not None
+        },
     )
+    if team_resolution:
+        plan.filters["entity_resolution"] = team_resolution.get("matched_by")
+
+    # Lightweight conversational operations are answered from application metadata
+    # rather than invoking the local LLM for predictable inventory/capability facts.
+    if re.search(r"\b(what can you do|what all can you do|what do you do|capabilities)\b", normalized):
+        plan.route, plan.operation = "general", "capability_question"
+        plan.confidence, plan.parser = 0.99, "deterministic_capabilities"
+        return plan
+    if re.fullmatch(r"(?:hi|hello|hey|good morning|good afternoon|good evening)[.! ]*", lowered):
+        plan.route, plan.operation = "general", "greeting"
+        plan.confidence, plan.parser = 0.99, "deterministic_greeting"
+        return plan
+
+    asks_dataset_inventory = bool(
+        re.search(r"\b(dataset|datasets|data source|data sources|imported data)\b", normalized)
+        and re.search(r"\b(what|which|show|list|available|have|contains?)\b", normalized)
+        and not re.search(r"\b(tournaments?|competitions?)\b", normalized)
+    )
+    if asks_dataset_inventory:
+        plan.route, plan.operation = "general", "dataset_inventory"
+        plan.confidence, plan.parser = 0.99, "imported_dataset_registry"
+        return plan
+
+    unavailable_competition = _unregistered_competition_reference(
+        text, competition_inventory
+    )
+    if unavailable_competition:
+        imported = ", ".join(competition_inventory) if competition_inventory else "none"
+        plan.route, plan.operation, plan.competition = "general", "clarification", None
+        plan.clarification = (
+            f"I can't find **{unavailable_competition}** in the imported match catalogue. "
+            f"The competitions currently available in this dataset scope are: {imported}. "
+            "I won't substitute another competition or combine all competitions. "
+            "Import the requested competition's data or choose one of the available competitions."
+        )
+        plan.confidence, plan.parser = 0.99, "unavailable_competition_scope"
+        plan.filters["requested_competition"] = unavailable_competition
+        return plan
+
+    # Statements/corrections naming multiple imported competitions are grounded in
+    # the live registry. Acknowledge the distinction without asking the LLM to invent
+    # league structures or other external facts.
+    if len(mentioned_competitions) >= 2:
+        has_data_comparison = bool(
+            re.search(
+                r"\b(runs?|teams?|franchises?|wickets?|matches?|games?|wins?|scores?|players?|stats|statistics|averages?|strike rate|economy)\b",
+                normalized,
+            )
+        )
+        if has_data_comparison:
+            plan.route, plan.operation = "general", "clarification"
+            plan.competition = None
+            plan.clarification = (
+                "I recognized multiple imported competitions: "
+                + ", ".join(mentioned_competitions)
+                + ". Which one should I query? I won't silently choose one competition or combine their records."
+            )
+            plan.confidence, plan.parser = 0.99, "multi_competition_scope_guard"
+            return plan
+        if re.search(r"\b(different|difference|distinct|separate|not|isn t|versus|vs)\b", normalized):
+            plan.route, plan.operation = "general", "competition_distinction"
+            plan.competition = None
+            plan.filters["competitions"] = mentioned_competitions
+            plan.confidence, plan.parser = 0.99, "live_competition_registry"
+            return plan
+
+    # Player identity is resolved from the curated alias registry, not the LLM.
+    # Keep this separate from player statistics, which must use DuckDB.
+    asks_player_identity = bool(
+        player_name
+        and re.search(
+            r"\b(who is|who's|full name|known as|nickname|nicknames|what (?:other )?names|by what names|what all names)\b",
+            normalized,
+        )
+        and not re.search(r"\b(runs?|wickets?|strike rate|economy|matches|games|appearances|statistics|stats)\b", normalized)
+    )
+    if asks_player_identity:
+        plan.route, plan.operation = "general", "player_identity"
+        plan.confidence = 0.99
+        plan.parser = "curated_player_identity"
+        return plan
 
     # Standard scheduled overs are a playing-condition fact, not an SQL average.
     if is_standard_overs_question(text):
@@ -188,6 +423,31 @@ def parse_question(
         plan.confidence = 0.95
         plan.retrieval_terms = expand_terminology(text)
         plan.retrieval_query = _build_rule_query(text, plan.retrieval_terms)
+        return plan
+
+    # Do not make a rule-word such as "wide" or "no-ball" win over an
+    # aggregation request.  Questions like "How many no-balls were bowled?"
+    # are statistics from deliveries, while "What is a no-ball?" is a rulebook
+    # request.  The generic SQL path has the live schema and safety checks to
+    # handle metrics beyond the small deterministic compiler.
+    if _is_latest_match_question(normalized):
+        plan.route, plan.operation, plan.metric = "sql", "latest_match", "match_result"
+        plan.confidence, plan.parser = 0.96, "latest_match"
+        return plan
+
+    if _is_custom_analytics_question(normalized):
+        plan.route, plan.operation, plan.metric = "sql", "custom_sql", "custom_analytics"
+        plan.confidence, plan.parser = 0.88, "analytics_fallback"
+        plan.execution_mode = "schema_grounded_sql"
+        plan.filters = {
+            "competition": competition,
+            "format": format_value,
+            "season": season,
+        }
+        if player:
+            plan.filters["entity_resolution"] = player.get("matched_by")
+        if team_resolution:
+            plan.filters["entity_resolution"] = team_resolution.get("matched_by")
         return plan
 
     # Statistical operations take precedence over incidental terms such as "rules".
@@ -246,7 +506,10 @@ def parse_question(
         asks_team_wins = bool(
             re.search(r"\b(team|side|which side|which team|who)\b.*\b(win|wins|won)\b", normalized)
             or re.search(r"\bmost wins\b", normalized)
+            or (team and re.search(r"\b(win|wins|won|victories)\b", normalized))
         )
+        asks_team_win_rate = bool(re.search(r"\bwin (?:percentage|rate)|winning percentage\b", normalized))
+        asks_match_stage = bool(re.search(r"\b(finals?|titles?|championships?)\b", normalized))
         # Require an explicit player noun or pronoun before asking which player
         # the user means. The verb "played" alone is not evidence of a player
         # subject: passive dataset questions such as "How many matches were
@@ -279,6 +542,19 @@ def parse_question(
         elif asks_competitions:
             plan.route, plan.operation, plan.metric = "sql", "competition_list", "match_count_by_competition"
             plan.confidence = 0.95
+        elif asks_match_stage:
+            # The imported Cricsheet match schema has no stage/final field.  A
+            # raw winner count would look plausible but answer a different
+            # question, so surface that data limitation instead.
+            plan.route, plan.operation = "general", "clarification"
+            plan.clarification = (
+                "The imported match data does not include a match-stage or final indicator, "
+                "so I cannot verify title or final-win counts from these records alone."
+            )
+            plan.confidence, plan.parser = 0.99, "unsupported_match_stage"
+        elif asks_team_win_rate:
+            plan.route, plan.operation, plan.metric = "sql", "team_win_rate", "win_percentage"
+            plan.group_by, plan.confidence = "team", 0.95
         elif asks_team_wins:
             plan.route, plan.operation, plan.metric = "sql", "team_wins", "wins"
             plan.group_by, plan.confidence = "winner", 0.94
@@ -357,14 +633,28 @@ def parse_question(
 
     if plan.entity_type == "player" and player:
         plan.filters["entity_resolution"] = player.get("matched_by")
+    if plan.entity_type == "team" and team_resolution:
+        plan.filters["entity_resolution"] = team_resolution.get("matched_by")
 
     return plan
 
 
 def _previous_plan(history: list[dict[str, Any]] | None) -> dict[str, Any] | None:
+    """Return the latest substantive SQL/RAG plan, skipping identity/chitchat turns.
+
+    A brief identity or glossary exchange should not erase the active analytical
+    scope. This is especially important for follow-ups such as "second-highest"
+    after an intervening "who is that player?" turn.
+    """
     for item in reversed(history or []):
         plan = item.get("query_plan")
-        if isinstance(plan, dict) and plan.get("route"):
+        if not isinstance(plan, dict):
+            continue
+        route = str(plan.get("route") or "").lower()
+        operation = str(plan.get("operation") or "").lower()
+        if route in {"sql", "rag", "hybrid"} and operation not in {
+            "clarification", "custom_sql_unresolved", "dataset_inventory",
+        }:
             return plan
     return None
 
@@ -381,6 +671,11 @@ def _previous_result_entity(history: list[dict[str, Any]] | None) -> str | None:
 
 
 def _merge_followup(current: QueryPlan, question: str, history: list[dict[str, Any]] | None) -> QueryPlan:
+    # An explicitly requested but unavailable competition is a hard scope boundary.
+    # Never replace it with the previous turn's competition or operation.
+    if current.parser == "unavailable_competition_scope":
+        return current
+
     previous = _previous_plan(history)
     if not previous:
         # Legacy conversations predate persisted plans; infer the last query shape.
@@ -421,13 +716,48 @@ def _merge_followup(current: QueryPlan, question: str, history: list[dict[str, A
             })
             return QueryPlan.from_dict(merged_compare)
 
+    # A team name by itself is a genuine elliptical follow-up only when the
+    # immediately preceding analytical operation can be rerun for another team.
+    if (
+        previous.get("route") == "sql"
+        and previous.get("operation") == "team_wins"
+        and len(normalized.split()) <= 3
+        and not current.entity
+    ):
+        team_reference = resolve_team(question, competition=previous.get("competition"))
+        if team_reference:
+            merged_entity = dict(previous)
+            merged_entity.update({
+                "original_question": current.original_question,
+                "entity_type": "team",
+                "entity": team_reference["canonical_name"],
+                "context_used": True,
+                "parser": "context_entity_patch",
+                "confidence": max(float(previous.get("confidence") or 0.0), 0.9),
+            })
+            merged_entity["slot_sources"] = {
+                **(previous.get("slot_sources") or {}),
+                **{
+                    key: "conversation"
+                    for key in ("competition", "format", "season")
+                    if previous.get(key) not in (None, "")
+                },
+                "entity": "question",
+            }
+            merged_entity["filters"] = {
+                **(previous.get("filters") or {}),
+                "entity_resolution": team_reference["matched_by"],
+            }
+            merged_entity["resolved_question"] = _render_resolved_question(merged_entity, question)
+            return QueryPlan.from_dict(merged_entity)
+
     # A fully recognized SQL question starts a new operation. Carry forward only
     # omitted scope fields (competition/format/season); never carry a previous
     # player entity or metric over an explicit new ranking or player request.
     sql_operations = {
         "player_runs", "player_wickets", "player_matches", "player_teams",
         "player_strike_rate", "player_economy_rate", "rank_players",
-        "team_count", "team_list", "team_wins", "match_count", "competition_list",
+        "team_count", "team_list", "team_wins", "team_win_rate", "match_count", "competition_list", "latest_match",
     }
     is_rank_window_followup = bool(
         previous.get("operation") == "rank_players"
@@ -438,11 +768,17 @@ def _merge_followup(current: QueryPlan, question: str, history: list[dict[str, A
         )
     )
     if current.route == "sql" and current.operation in sql_operations and not is_rank_window_followup:
+        # "in total" and its equivalents mean all selected data, not the scope
+        # of the preceding turn.
+        if _explicit_all_data_scope(normalized):
+            return current
         merged_sql = current.to_dict()
         inherited = False
+        slot_sources = dict(merged_sql.get("slot_sources") or {})
         for key in ("competition", "format", "season"):
             if not merged_sql.get(key) and previous.get(key):
                 merged_sql[key] = previous[key]
+                slot_sources[key] = "conversation"
                 inherited = True
         if inherited:
             merged_sql["context_used"] = True
@@ -454,8 +790,33 @@ def _merge_followup(current: QueryPlan, question: str, history: list[dict[str, A
                 "format": merged_sql.get("format"),
                 "season": merged_sql.get("season"),
             }
+            merged_sql["slot_sources"] = slot_sources
             return QueryPlan.from_dict(merged_sql)
         return current
+
+    # A short scope-only turn ("in IPL?", "for SA20?") is a patch to the
+    # immediately relevant analytical plan. It is deterministic and therefore
+    # must happen before any LLM fallback. This is the path that previously
+    # produced a malformed LLM plan with literal "null" fields.
+    if _scope_only_fragment(question, current) and previous.get("route") == "sql":
+        merged_scope = dict(previous)
+        merged_scope.update({
+            "original_question": current.original_question,
+            "competition": current.competition,
+            "context_used": True,
+            "parser": "context_scope_patch",
+            "confidence": max(float(previous.get("confidence") or 0.0), 0.9),
+        })
+        merged_scope["slot_sources"] = {
+            **(previous.get("slot_sources") or {}),
+            "competition": "question",
+        }
+        merged_scope["filters"] = {
+            **(previous.get("filters") or {}),
+            "competition": current.competition,
+        }
+        merged_scope["resolved_question"] = _render_resolved_question(merged_scope, question)
+        return QueryPlan.from_dict(merged_scope)
 
     # A format-only follow-up inherits the previous rule topic but replaces its
     # format. This is not a comparison unless the user explicitly asks whether
@@ -686,6 +1047,13 @@ def _merge_followup(current: QueryPlan, question: str, history: list[dict[str, A
         "format": merged.get("format"),
         "season": merged.get("season"),
     }
+    slot_sources = dict(previous.get("slot_sources") or {})
+    for key in ("competition", "format", "season", "entity"):
+        if current.to_dict().get(key) not in (None, ""):
+            slot_sources[key] = "question"
+        elif merged.get(key) not in (None, ""):
+            slot_sources.setdefault(key, "conversation")
+    merged["slot_sources"] = slot_sources
     # Context may satisfy a clarification raised by the fragment itself. Clear it
     # only when the merged operation now has the required metric/entity information.
     if merged.get("route") in {"sql", "rag"} and merged.get("operation") not in {None, "clarification"}:
@@ -747,7 +1115,7 @@ def _llm_plan(question: str, history: list[dict[str, Any]] | None = None) -> Que
     ]
     schema = {
         "route": "sql|rag|general|hybrid",
-        "operation": "one of: player_runs, player_wickets, player_matches, player_teams, rank_players, team_count, team_list, competition_list, match_count, team_wins, player_strike_rate, document_question, general_question, custom_sql",
+        "operation": "one of: player_runs, player_wickets, player_matches, player_teams, rank_players, team_count, team_list, competition_list, match_count, team_wins, player_strike_rate, player_economy_rate, document_question, general_question, concept_question, custom_sql",
         "metric": "batter_runs|bowler_wickets|matches_played|strike_rate|economy_rate|wins|matches|team_names|other or null",
         "entity_type": "player|team|null",
         "entity": "literal entity name or null",
@@ -783,25 +1151,52 @@ Question: {question}"""
         data = json.loads(raw)
         if not isinstance(data, dict):
             return None
+        # Local models occasionally serialise null as the string "null". Clean
+        # that representation before validation rather than persisting it as a
+        # filter or returning it as the complete answer.
+        for key, value in list(data.items()):
+            if isinstance(value, str) and value.strip().casefold() in {"", "null", "none", "n/a"}:
+                data[key] = None
         allowed_routes = {"sql", "rag", "general", "hybrid"}
+        allowed_operations = {
+            "player_runs", "player_wickets", "player_matches", "player_teams",
+            "player_strike_rate", "player_economy_rate", "rank_players",
+            "team_count", "team_list", "competition_list", "match_count", "team_wins",
+            "document_question", "general_question", "concept_question", "custom_sql",
+        }
         route = data.get("route") if data.get("route") in allowed_routes else "general"
-        confidence = float(data.get("confidence", 0.5))
+        operation = data.get("operation") if data.get("operation") in allowed_operations else "general_question"
+        try:
+            confidence = float(data.get("confidence", 0.5))
+        except (TypeError, ValueError):
+            confidence = 0.0
+        try:
+            rank = max(1, min(int(data.get("rank") or 1), 100))
+            limit = max(1, min(int(data.get("limit") or 1), 50))
+        except (TypeError, ValueError):
+            return None
+        requested_format = str(data.get("format") or "").upper()
+        if requested_format not in {"", "ODI", "T20", "TEST"}:
+            requested_format = ""
+        clarification = data.get("clarification")
+        if clarification is not None and (not isinstance(clarification, str) or len(clarification.strip()) < 4):
+            clarification = None
         plan = QueryPlan(
             original_question=question,
             resolved_question=question,
             route=route,
-            operation=data.get("operation"),
+            operation=operation,
             metric=data.get("metric"),
             entity_type=data.get("entity_type"),
             entity=data.get("entity"),
             competition=data.get("competition"),
-            format=data.get("format"),
+            format=requested_format or None,
             season=data.get("season"),
-            rank=max(1, min(int(data.get("rank", 1)), 100)),
-            limit=max(1, min(int(data.get("limit", 1)), 50)),
+            rank=rank,
+            limit=limit,
             sort_direction="asc" if str(data.get("sort_direction", "desc")).lower() == "asc" else "desc",
             group_by=data.get("group_by"),
-            clarification=data.get("clarification"),
+            clarification=clarification,
             confidence=max(0.0, min(confidence, 1.0)),
             parser="llm_json",
         )
@@ -820,13 +1215,15 @@ def build_query_plan(
     use_llm_fallback: bool = True,
     available_competitions: list[str] | None = None,
     allow_dynamic_player_lookup: bool = True,
+    dataset_scope: str = "all",
 ) -> QueryPlan:
     """Create one plan and merge context only for genuine elliptical follow-ups."""
-    available = available_competitions if available_competitions is not None else _available_competitions()
+    available = available_competitions if available_competitions is not None else _available_competitions(dataset_scope)
     plan = parse_question(
         question,
         available_competitions=available,
         allow_dynamic_player_lookup=allow_dynamic_player_lookup,
+        dataset_scope=dataset_scope,
     )
     plan = _merge_followup(plan, question, history)
 
@@ -868,6 +1265,17 @@ def build_query_plan(
             if inferred.route == "rag" and not has_documents:
                 inferred.route = "general"
             inferred.context_used = plan.context_used
+            inferred.slot_sources = {
+                key: "question"
+                for key, value in {
+                    "competition": inferred.competition,
+                    "format": inferred.format,
+                    "season": inferred.season,
+                    "entity": inferred.entity,
+                }.items()
+                if value is not None
+            }
+            inferred.execution_mode = "llm_plan_validated"
             plan = inferred
 
     if plan.route == "rag" and not plan.retrieval_terms:
@@ -880,6 +1288,14 @@ def build_query_plan(
             "format": plan.format,
             "season": plan.season,
         })
+    for key, value in {
+        "competition": plan.competition,
+        "format": plan.format,
+        "season": plan.season,
+        "entity": plan.entity,
+    }.items():
+        if value is not None:
+            plan.slot_sources.setdefault(key, "question")
     logger.info(
         "QUERY_PLAN route=%s operation=%s metric=%s entity=%s competition=%s format=%s rank=%s limit=%s confidence=%.2f parser=%s",
         plan.route, plan.operation, plan.metric, plan.entity, plan.competition,

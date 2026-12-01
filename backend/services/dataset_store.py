@@ -265,14 +265,13 @@ def import_cricsheet_zip(
 
 
 def _legacy_dataset_name(database_path: Path, competitions: list[str]) -> str:
-    joined = " ".join(competitions).lower()
+    """Build a display name from imported metadata without league-specific branches."""
     suffix = "legacy backup" if "backup" in database_path.name.lower() else "legacy snapshot"
-    if "indian premier league" in joined or "ipl" in joined:
-        label = "IPL"
-    elif "sa20" in joined:
-        label = "SA20"
-    elif len(competitions) == 1:
-        label = competitions[0]
+    labels = sorted({str(value).strip() for value in competitions if str(value).strip()})
+    if len(labels) == 1:
+        label = labels[0]
+    elif labels:
+        label = f"{labels[0]} + {len(labels) - 1} other competitions"
     else:
         label = "Cricket historical dataset"
     return f"{label} ({suffix})"
@@ -388,6 +387,44 @@ def resolve_dataset_scope(scope: str | None = "all", question: str = "") -> str:
         return scope
     raise ValueError(f"Unknown dataset scope: {scope}")
 
+
+
+def team_catalog(competition: str | None = None, dataset_scope: str = "all") -> list[str]:
+    """Return distinct source team labels from the live imported match catalogue.
+
+    Competition discovery and team discovery are data-driven. No tournament names
+    or team rosters are embedded in application code. When a competition is supplied,
+    labels are restricted to that competition before entity resolution.
+    """
+    if not settings.cricket_db.exists():
+        return []
+    con = duckdb.connect(str(settings.cricket_db), read_only=True)
+    try:
+        existing = {row[0].lower() for row in con.execute("SHOW TABLES").fetchall()}
+        if "matches_all" not in existing:
+            return []
+        predicates: list[str] = []
+        params: list[Any] = []
+        if dataset_scope != "all":
+            predicates.append("dataset_id = ?")
+            params.append(dataset_scope)
+        if competition:
+            predicates.append("LOWER(TRIM(CAST(competition AS VARCHAR))) = LOWER(?)")
+            params.append(competition.strip())
+        where = " WHERE " + " AND ".join(predicates) if predicates else ""
+        rows = con.execute(
+            f"""SELECT DISTINCT team FROM (
+                    SELECT team1 AS team, dataset_id, competition FROM matches_all{where}
+                    UNION ALL
+                    SELECT team2 AS team, dataset_id, competition FROM matches_all{where}
+                ) AS source_teams
+                WHERE team IS NOT NULL AND TRIM(CAST(team AS VARCHAR)) <> ''
+                ORDER BY team""",
+            params + params,
+        ).fetchall()
+        return [str(row[0]).strip() for row in rows if row and row[0] is not None]
+    finally:
+        con.close()
 
 
 def player_catalog(limit: int = 200, dataset_scope: str = "all") -> list[dict[str, Any]]:

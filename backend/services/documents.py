@@ -38,9 +38,10 @@ def extract_document_items(path: Path) -> list[dict[str, Any]]:
     document = result.document
     extracted: list[dict[str, Any]] = []
     current_section = "Document"
+    section_stack: list[str] = []
 
     try:
-        for item, _level in document.iterate_items(traverse_pictures=True):
+        for item, level in document.iterate_items(traverse_pictures=True):
             label = str(getattr(item, "label", "") or "").lower()
             compact_label = label.replace("_", "").replace("-", "").replace(" ", "")
             text_value = getattr(item, "text", None)
@@ -72,7 +73,13 @@ def extract_document_items(path: Path) -> list[dict[str, Any]]:
                 continue
 
             if "sectionheader" in compact_label or compact_label.endswith("title") or compact_label == "title":
-                current_section = text_value[:180]
+                try:
+                    depth = max(1, int(level))
+                except (TypeError, ValueError):
+                    depth = 1
+                section_stack = section_stack[: depth - 1]
+                section_stack.append(text_value[:180])
+                current_section = " › ".join(section_stack)[:360]
 
             provenance = getattr(item, "prov", None) or []
             page_number = None

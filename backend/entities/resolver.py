@@ -102,34 +102,225 @@ def resolve_alias(text: str, kind: str) -> str | None:
     return canonical_mentions[0] if len(canonical_mentions) == 1 else None
 
 
-def extract_alias(text: str, kind: str) -> str | None:
-    """Return the canonical entity for the longest alias mentioned in a question."""
-    return resolve_alias(text, kind)
+def extract_alias(
+    text: str,
+    kind: str,
+    *,
+    competition: str | None = None,
+) -> str | None:
+    """Resolve player aliases or a team alias in an explicit competition scope.
+
+    Team aliases are never resolved from a global league-agnostic list. If the
+    caller omits a competition, only the live source-team catalogue can resolve
+    the entity through :func:`resolve_team`.
+    """
+    if kind != "teams":
+        return resolve_alias(text, kind)
+
+    selected_competition = competition or resolve_competition(text)
+    if not selected_competition:
+        return None
+    sections = load_aliases().get("team_aliases_by_competition", {})
+    if not isinstance(sections, dict):
+        return None
+    selected = next(
+        (value for key, value in sections.items()
+         if normalize_key(str(key)) == normalize_key(selected_competition)),
+        None,
+    )
+    if not isinstance(selected, dict):
+        return None
+    normalized = normalize_key(text)
+    padded = f" {normalized} "
+    matches: list[tuple[int, str, str]] = []
+    for canonical, aliases in selected.items():
+        for alias in [canonical, *(aliases if isinstance(aliases, list) else [])]:
+            key = normalize_key(str(alias))
+            if key and f" {key} " in padded:
+                matches.append((len(key), key, str(canonical)))
+    if not matches:
+        return None
+    longest = max(item[0] for item in matches)
+    candidates = {canonical for length, _, canonical in matches if length == longest}
+    return next(iter(candidates)) if len(candidates) == 1 else None
+
+
+def resolve_team(
+    text: str,
+    *,
+    competition: str | None = None,
+    dataset_scope: str = "all",
+) -> dict[str, Any] | None:
+    """Resolve a team using competition-scoped aliases and live source labels.
+
+    The imported catalogue supplies canonical source labels for every competition.
+    Curated aliases are consulted only for the explicitly scoped competition. This
+    means newly imported leagues work without adding names or rosters to code.
+    """
+    # Explicit curated aliases are useful for historical spellings, but only inside
+    # the supplied competition namespace.
+    if competition:
+        mapped = extract_alias(text, "teams", competition=competition)
+        if mapped:
+            return {
+                "canonical_name": mapped,
+                "matched_by": "competition_alias_registry",
+                "confidence": 1.0,
+            }
+
+    try:
+        from backend.services.dataset_store import team_catalog
+        source_names = team_catalog(competition=competition, dataset_scope=dataset_scope)
+    except Exception:
+        source_names = []
+
+    normalized_text = f" {normalize_key(text)} "
+    matches: list[tuple[int, str]] = []
+    for source_name in source_names:
+        key = normalize_key(source_name)
+        if key and f" {key} " in normalized_text:
+            matches.append((len(key), source_name))
+    # A short team reference is common in a follow-up (for example, "Chennai?").
+    # Accept it only when it is an unambiguous contiguous part of one imported
+    # source label in the already-selected competition.  This remains catalogue
+    # grounded and deliberately declines ambiguous labels such as "Mumbai" when
+    # more than one imported team contains that term.
+    if not matches:
+        query_key = normalize_key(text)
+        if 1 <= len(query_key.split()) <= 3:
+            for source_name in source_names:
+                source_key = normalize_key(source_name)
+                if query_key and f" {query_key} " in f" {source_key} ":
+                    matches.append((len(source_key), source_name))
+    if not matches:
+        return None
+    longest = max(length for length, _ in matches)
+    candidates = sorted({name for length, name in matches if length == longest})
+    if len(candidates) != 1:
+        return None
+    return {
+        "canonical_name": candidates[0],
+        "matched_by": "imported_team_catalogue",
+        "confidence": 1.0,
+    }
+
+
+def _competition_initials(value: str) -> str:
+    """Build an acronym from a live competition display name.
+
+    This lets newly imported competitions be addressable by their initials without
+    adding league-specific conditionals to the application code.
+    """
+    ignored = {"the", "of", "and", "a", "an"}
+    words = [word for word in normalize_key(value).split() if word and word not in ignored]
+    return "".join(word[0] for word in words).casefold()
+
+
+def competition_alias_index(available: list[str] | None = None) -> dict[str, set[str]]:
+    """Create aliases from the current imported competition inventory.
+
+    Canonical names come from the dataset registry, not a hard-coded list of
+    tournaments. Initials are derived from each canonical display name. An optional
+    user-maintained alias section may supplement the generated entries.
+    """
+    if available is None:
+        try:
+            from backend import db
+            available = sorted({
+                str(value).strip()
+                for item in db.list_datasets()
+                for value in item.get("competitions", [])
+                if str(value).strip()
+            })
+        except Exception:
+            available = []
+
+    aliases: dict[str, set[str]] = {}
+    for canonical in available:
+        canonical = str(canonical).strip()
+        if not canonical:
+            continue
+        candidates = {normalize_key(canonical)}
+        initials = _competition_initials(canonical)
+        if len(initials) >= 2:
+            candidates.add(initials)
+        for alias in candidates:
+            if alias:
+                aliases.setdefault(alias, set()).add(canonical)
+
+    # Optional custom aliases are data, not code-level tournament cases. They are
+    # only attached when their target is present in the selected imported scope.
+    custom = load_aliases().get("competition_aliases", {})
+    if isinstance(custom, dict):
+        available_by_key = {normalize_key(value): value for value in available}
+        for canonical, values in custom.items():
+            actual = available_by_key.get(normalize_key(str(canonical)))
+            if not actual:
+                continue
+            for alias in values if isinstance(values, list) else [values]:
+                key = normalize_key(str(alias))
+                if key:
+                    aliases.setdefault(key, set()).add(actual)
+    return aliases
+
+
+def resolve_competitions(text: str, available: list[str] | None = None) -> list[str]:
+    """Return every unambiguous competition explicitly mentioned in ``text``.
+
+    The inventory is discovered from imported dataset metadata. This supports
+    comparisons/corrections involving newly imported competitions without adding
+    competition names to application code.
+    """
+    normalized = normalize_key(text)
+    if not normalized:
+        return []
+    aliases = competition_alias_index(available)
+    padded = f" {normalized} "
+    found: list[tuple[int, int, str]] = []
+    for alias, targets in aliases.items():
+        if not alias:
+            continue
+        if alias.isalnum() and len(alias) <= 4:
+            match = re.search(rf"\b{re.escape(alias)}\b", normalized)
+        else:
+            match = re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", normalized)
+        if not match or len(targets) != 1:
+            continue
+        found.append((match.start(), -len(alias), next(iter(targets))))
+
+    result: list[str] = []
+    seen: set[str] = set()
+    for _, _, canonical in sorted(found):
+        key = normalize_key(canonical)
+        if key not in seen:
+            seen.add(key)
+            result.append(canonical)
+    return result
 
 
 def resolve_competition(text: str, available: list[str] | None = None) -> str | None:
-    """Resolve a named competition against the imported registry and alias map."""
-    normalized = normalize_key(text)
-    known = available or []
-    registry_aliases: list[tuple[str, str]] = []
-    for canonical, aliases in load_aliases().get("competitions", {}).items():
-        for alias in [canonical, *(aliases if isinstance(aliases, list) else [])]:
-            registry_aliases.append((normalize_key(str(alias)), str(canonical)))
-    for actual in sorted(known, key=lambda value: len(normalize_key(value)), reverse=True):
-        actual_key = normalize_key(actual)
-        if actual_key and f" {actual_key} " in f" {normalized} ":
-            return actual
-    for alias, canonical in sorted(registry_aliases, key=lambda item: len(item[0]), reverse=True):
-        if alias and f" {alias} " in f" {normalized} ":
-            matches = [value for value in known if normalize_key(value) == normalize_key(canonical)]
-            if matches:
-                return matches[0]
-            # If the registry has a competition with an alias substring, use that actual value.
-            matches = [value for value in known if normalize_key(canonical) in normalize_key(value)]
-            if matches:
-                return matches[0]
-            return canonical
-    return None
+    """Resolve one competition from the live imported inventory.
+
+    Exact display names take precedence. Derived initials are accepted only when
+    they identify exactly one imported competition; ambiguous initials are not
+    guessed. If multiple competitions are mentioned, return the first by text
+    position and let callers that need comparisons use :func:`resolve_competitions`.
+    """
+    matches = resolve_competitions(text, available)
+    return matches[0] if matches else None
+
+
+def player_identity_record(canonical_scorecard_name: str) -> dict[str, Any] | None:
+    """Return curated identity metadata for a scorecard label, if available.
+
+    Identity metadata is deliberately separate from DuckDB match statistics.
+    Callers must preserve this provenance distinction in user-facing answers.
+    """
+    records = load_aliases().get("player_identity", {})
+    if not isinstance(records, dict):
+        return None
+    record = records.get(canonical_scorecard_name)
+    return record if isinstance(record, dict) else None
 
 
 def dynamic_player_names() -> list[str]:

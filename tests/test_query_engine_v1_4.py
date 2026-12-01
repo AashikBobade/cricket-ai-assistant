@@ -86,7 +86,7 @@ def test_ranks_use_requested_position_and_metric_order():
     assert sql and "ORDER BY strike_rate DESC" in sql
 
 
-def test_team_queries_use_both_sides_canonical_franchises_and_exact_competition_filter():
+def test_team_queries_use_both_sides_and_scope_alias_normalization_to_competition():
     count = _plan("How many teams are there in IPL?")
     sql = compile_query_plan(count.to_dict())
     assert sql
@@ -104,30 +104,48 @@ def test_team_queries_use_both_sides_canonical_franchises_and_exact_competition_
     assert "royal challengers bangalore" in list_sql.lower()
     assert "kings xi punjab" in list_sql.lower()
 
+    sa20 = _plan("List all teams in SA20")
+    sa20_sql = compile_query_plan(sa20.to_dict())
+    assert sa20_sql
+    assert "competition ILIKE 'SA20'" in sa20_sql
+    assert "SELECT team1 AS team" in sa20_sql
+    assert "CASE WHEN" not in sa20_sql
+    assert "Royal Challengers Bengaluru" not in sa20_sql
+
 
 def test_team_aliases_resolve_to_canonical_franchise_names():
-    assert extract_alias("Royal Challengers Bangalore", "teams") == "Royal Challengers Bengaluru"
-    assert extract_alias("Delhi Daredevils", "teams") == "Delhi Capitals"
-    assert extract_alias("Kings XI Punjab", "teams") == "Punjab Kings"
-    assert extract_alias("Pune Warriors India", "teams") == "Pune Warriors"
+    assert extract_alias("Royal Challengers Bangalore", "teams", competition="Indian Premier League") == "Royal Challengers Bengaluru"
+    assert extract_alias("Delhi Daredevils", "teams", competition="Indian Premier League") == "Delhi Capitals"
+    assert extract_alias("Kings XI Punjab", "teams", competition="Indian Premier League") == "Punjab Kings"
+    assert extract_alias("Pune Warriors India", "teams", competition="Indian Premier League") == "Pune Warriors"
 
 
-def test_team_answers_explain_franchise_level_historical_scope():
-    count_answer = format_sql_answer(
+def test_team_answers_use_competition_neutral_labels():
+    ipl_count = format_sql_answer(
         {"operation": "team_count", "metric": "distinct_team_names", "competition": "Indian Premier League"},
         {"rows": [{"team_count": 15}], "dataset_scope": "all"},
     )
-    assert "15 distinct IPL franchises" in count_answer
-    assert "all imported IPL seasons" in count_answer
-    assert "not the current-season roster count" in count_answer
+    assert "15 distinct teams" in ipl_count
+    assert "Indian Premier League" in ipl_count
+    assert "IPL franchises" not in ipl_count
 
-    list_answer = format_sql_answer(
-        {"operation": "team_list", "competition": "Indian Premier League"},
-        {"rows": [{"team": "Chennai Super Kings"}, {"team": "Mumbai Indians"}], "dataset_scope": "all"},
+    sa20_count = format_sql_answer(
+        {"operation": "team_count", "metric": "distinct_team_names", "competition": "SA20"},
+        {"rows": [{"team_count": 6}], "dataset_scope": "all"},
     )
-    assert "2 distinct IPL franchises" in list_answer
-    assert "Chennai Super Kings" in list_answer
-    assert "Mumbai Indians" in list_answer
+    assert "6 distinct teams" in sa20_count
+    assert "SA20" in sa20_count
+    assert "IPL" not in sa20_count
+
+    sa20_list = format_sql_answer(
+        {"operation": "team_list", "competition": "SA20"},
+        {"rows": [{"team": "Durban's Super Giants"}, {"team": "MI Cape Town"}], "dataset_scope": "all"},
+    )
+    assert "2 teams" in sa20_list
+    assert "SA20" in sa20_list
+    assert "Durban's Super Giants" in sa20_list
+    assert "MI Cape Town" in sa20_list
+    assert "IPL" not in sa20_list
 
 
 def test_player_appearances_use_batting_and_bowling_and_distinct_match_ids():
@@ -161,7 +179,7 @@ def test_alias_map_resolves_names_but_does_not_guess_ambiguous_surname():
     assert extract_alias("Gill", "players") is None
     aliases = load_aliases()
     assert len(aliases["players"]) >= 100
-    assert len(aliases["teams"]) >= 10
+    assert len(aliases["team_aliases_by_competition"]["Indian Premier League"]) >= 10
     assert aliases.get("concept_glossary")
 
 
@@ -270,18 +288,20 @@ def test_player_stat_answer_comes_from_result_values():
     assert "123" in a and "456" in b and a != b
 
 
-def test_clause_section_normalization_is_consistent_when_retrieval_dependencies_exist():
+def test_retrieval_query_variants_are_bounded_and_deduplicated_when_dependencies_exist():
     try:
-        from backend.services.retrieval import _section_target_matches, _section_target_score
+        from backend.services.retrieval import _query_variants
     except ImportError as exc:
         missing_optional = ("qdrant_client", "backend.services.llm")
         if any(module in str(exc) for module in missing_optional):
             import pytest
             pytest.skip("Retrieval integration dependencies are not included in this overlay-only test environment")
         raise
-    targets = ("22.1 judging a wide", "22.2 call and signal of wide ball")
-    assert _section_target_matches("22.1 Judging a Wide", targets)
-    assert _section_target_score("22.2 Call and signal of Wide ball", targets) > 0
+    question = "Can a batter be dismissed from a wide ball?"
+    variants = _query_variants(question)
+    assert variants[0] == question
+    assert len(variants) == len(set(variants))
+    assert len(variants) <= 4
 
 
 def test_natural_language_player_run_question_resolves_rohit_without_routing_to_general():

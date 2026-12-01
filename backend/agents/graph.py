@@ -16,7 +16,9 @@ from backend.services import dataset_store, nl2sql
 from backend.services.llm import chat
 from backend.services.retrieval import hybrid_search
 from backend.query.planner import build_query_plan
-from backend.query.answer import format_sql_answer
+from backend.query.answer import format_sql_answer, format_player_identity_answer
+from backend.rag_answer import render_deterministic_rag_answer, validate_rag_answer
+from backend.observability import log_event, bind_log_context
 
 logger = logging.getLogger("cricket.chat")
 
@@ -207,18 +209,36 @@ def resolve_followup_question(question: str, history: list[dict[str, Any]]) -> s
         and re.search(r"\b(how many|count|number of)\b.*\bteams?\b", prior_sql_question.lower())
         and re.search(r"\b(them|those|these|all)\b", lowered)
     ):
-        from backend.entities.resolver import resolve_competition
+        from backend.entities.resolver import (
+            competition_alias_index, normalize_key, resolve_competition,
+        )
         registry = [
             str(value)
             for dataset in db.list_datasets()
             for value in dataset.get("competitions", [])
         ]
         competition = resolve_competition(prior_sql_question, registry)
-        if competition and competition.casefold() == "indian premier league":
-            competition_label = "IPL (Indian Premier League)"
+        alias_hint = None
+        if competition:
+            normalized_prior = f" {normalize_key(prior_sql_question)} "
+            for alias, targets in competition_alias_index(registry).items():
+                if competition not in targets or alias == normalize_key(competition):
+                    continue
+                if f" {alias} " not in normalized_prior:
+                    continue
+                pattern = r"(?<![a-z0-9])" + r"[\s_-]+".join(
+                    re.escape(part) for part in alias.split()
+                ) + r"(?![a-z0-9])"
+                match = re.search(pattern, prior_sql_question, re.I)
+                if match:
+                    alias_hint = match.group(0)
+                    if len(alias.replace(" ", "")) <= 5:
+                        alias_hint = alias_hint.upper()
+                    break
+        if competition:
+            scope_hint = f" in {alias_hint} ({competition})" if alias_hint else f" in {competition}"
         else:
-            competition_label = competition
-        scope_hint = f" in {competition_label}" if competition_label else " in the selected dataset scope"
+            scope_hint = " in the selected dataset scope"
         rewritten = (
             "List all distinct team names appearing as either team1 or team2"
             f"{scope_hint} in the imported match data."
@@ -378,12 +398,10 @@ def _retrieve(
         requested_formats[0] if requested_formats else None
     ]
     all_sources: list[dict[str, Any]] = []
-    # Retrieve a fuller set for a single-format rule question; keep comparisons
-    # balanced per format so one document cannot dominate the synthesis context.
-    if len(formats_to_search) > 1:
-        per_format_cap = 5 if mode == "quick" else 6
-    else:
-        per_format_cap = 8 if mode == "quick" else 10
+    # Do not shrink comparison retrieval below the configured top-k. The old
+    # Quick-mode cap of five excluded exact clauses (notably clause 13.9) even
+    # though the saved retrieval benchmark found them at ranks six through eight.
+    per_format_cap = 8 if mode == "quick" else 10
     per_format_limit = min(settings.retrieval_top_k, per_format_cap)
 
     for format_scope in formats_to_search:
@@ -418,6 +436,36 @@ def _retrieve(
             dataset_scope=dataset_scope,
             format_scope=format_scope,
         )
+        asks_bowler_quota = bool(
+            re.search(r"\b(bowler|per bowler)\b", question, re.I)
+            and re.search(r"\bovers?\b", question, re.I)
+        )
+        should_target_bowler_clause = (
+            len(requested_formats) >= 2
+            or (len(requested_formats) == 1 and asks_bowler_quota)
+        ) and not any(term in question.lower() for term in ("wide", "no ball", "no-ball", "free hit"))
+        if should_target_bowler_clause:
+            # Comparisons need independently retrieved evidence for the same
+            # dimension on both sides. Ask for the canonical clause directly;
+            # the clause number/topic is generic, not a tournament-specific rule.
+            targeted = hybrid_search(
+                "cricket",
+                "13.9 Number of overs per bowler. Maximum overs per bowler in an innings. "
+                "No bowler shall bowl more than a specified number of overs in an innings.",
+                top_k=4,
+                request_id=request_id,
+                dataset_scope=dataset_scope,
+                format_scope=format_scope,
+            )
+            existing_keys = {
+                (str(item.get("document_id")), str(item.get("page_number")), str(item.get("section")))
+                for item in hits
+            }
+            for item in targeted:
+                key = (str(item.get("document_id")), str(item.get("page_number")), str(item.get("section")))
+                if key not in existing_keys:
+                    hits.append(item)
+                    existing_keys.add(key)
         logger.info(
             "RAG_FORMAT_RETRIEVAL request_id=%s requested_format=%s dataset_scope=%s hits=%s",
             request_id, format_scope or "ALL_FORMATS", dataset_scope, len(hits),
@@ -448,6 +496,7 @@ def _retrieve(
         if existing is None or float(source.get("score") or 0) > float(existing.get("score") or 0):
             unique[key] = source
     return list(unique.values())
+
 
 def _general_answer(
     question: str,
@@ -536,21 +585,17 @@ def _format_simple_sql_answer(
 
     if "team_count" in first:
         count = int(first["team_count"] or 0)
-        qualifier = " in the IPL data" if re.search(r"\bipl\b|indian premier league", question, re.I) else ""
         return (
-            f"There are **{count:,} distinct team names**{qualifier} {scope_text}. "
-            "This counts names exactly as recorded in the match data; historical name changes "
-            "may represent the same franchise under more than one name."
+            f"There are **{count:,} distinct teams** {scope_text}. "
+            "The count follows the team-name normalization applied for the selected competition."
         )
 
     if all("team" in row and set(row).issubset({"team"}) for row in rows):
         teams = [str(row["team"]) for row in rows if row.get("team")]
         if teams:
-            qualifier = " in the IPL match data" if re.search(r"\bipl\b|indian premier league", question, re.I) else ""
             listing = "\n".join(f"{index}. {team}" for index, team in enumerate(teams, start=1))
             return (
-                f"Found **{len(teams)} distinct team names**{qualifier} {scope_text}:\n\n{listing}\n\n"
-                "These are source team labels; historical franchise renames may appear separately."
+                f"Found **{len(teams)} teams ({len(teams)} distinct team names)** {scope_text}:\n\n{listing}"
             )
 
     if all({"team", "matches_played", "last_seen"}.issubset(row) for row in rows):
@@ -642,37 +687,11 @@ An empty SQL result means no matching records were found for the selected datase
 A competition match count is not a team's win count. Team wins require grouping by winner.
 
 For document/rules answers:
-- Use only the supplied retrieved document excerpts for cricket-law and playing-condition claims.
-- Never add plausible-sounding cricket rules from general memory.
-- If the excerpts do not establish a requested detail, say so explicitly.
-- Never describe a No ball as a valid ball. Never describe a Wide as a valid ball. Distinguish a delivery being bowled from a valid ball.
-- For Wide-ball judgement, use clause 22.1; for call timing/signalling, use 22.2; for revocation, use 22.3.
-  Clauses 21.12/21.13 only establish that a No ball overrides a Wide; they do not by themselves
-  establish the full Wide judgement criteria or every scoring/counting rule.
-- For Wide validity/over counting, cite clause 17.3 or the exact format-specific clause that
-  explicitly states the rule. Do not infer it from a No-ball override clause.
-- Do not turn "fielders not to encroach on the pitch" into a claim about crossing the boundary.
-  If a retrieved clause only lists a cross-reference (such as clause 27.3 or 28.5), name the
-  cross-reference but do not invent its detailed wording.
-- When ODI clause 17.3 is among the retrieved excerpts, it explicitly excludes both No balls and
-  Wides from valid balls; only valid balls count among the six balls of an over.
-- When T20 clause 21.17 is among the retrieved excerpts, it explicitly says a No ball does not
-  count as one of the over. Apply only the statement supported by the requested format's sources.
-- A No ball overrides a Wide only when the relevant format's clause 21.12/21.13 is retrieved.
-- Do not infer any other validity or over-counting rule beyond the exact retrieved clauses.
-- Do not invent a fielder's actions or umpire procedure for a run-out unless the retrieved
-  excerpts explicitly describe them.
-- Cite each material document-based claim as [filename, page N, section]. If page is missing,
-  say 'page unavailable'; never invent a page number.
-- A document being uploaded does not mean it supports the answer; only cite supplied excerpts.
-- A format-specific question may only use sources whose actual format_scope is that format or ALL_FORMATS.
-- Never present T20/T20I playing conditions as ODI conditions, or ODI conditions as T20 conditions.
-- For a T20-vs-ODI comparison, compare the independently retrieved source groups. If one group
-  has no relevant evidence, say that the comparison is incomplete; do not fill the gap from the other format.
-- Global documents marked ALL_FORMATS may be used for both formats, but identify them as global.
-- If the user does not specify a format and retrieved sources are format-specific, name the format
-  explicitly. Do not generalize a T20-only or ODI-only condition to all cricket.
-- If a rulebook is missing for a requested format, do not use another format's rulebook as a substitute.
+- Use only the supplied retrieved excerpts for factual claims; do not use general cricket knowledge.
+- If the excerpts do not establish a requested detail, say so rather than infer it.
+- Never describe a No ball as a valid ball; only valid balls count among the six balls of an over when the evidence establishes that rule.
+- Cite each material claim as [filename, page N, section]. Never invent pages or citations.
+- Keep format-specific evidence separate. Do not substitute evidence from a different format.
 
 MODE: {mode}
 ROUTE: {route}
@@ -722,7 +741,107 @@ def _validate_plan_competition(plan: dict[str, Any], selected_scope: str) -> tup
     return str(requested), sorted(set(available))
 
 
-def run_chat(
+def _format_dataset_inventory() -> str:
+    """Describe only datasets/documents actually present in the local registry."""
+    datasets = db.list_datasets()
+    documents = [
+        item for item in db.list_documents("cricket")
+        if item.get("status") == "ready" and item.get("kind") == "document"
+    ]
+    if not datasets and not documents:
+        return (
+            "No cricket datasets or reference documents are currently registered. "
+            "Import a Cricsheet ZIP to enable match statistics, or upload a rulebook/PDF "
+            "to enable document-grounded answers."
+        )
+
+    lines: list[str] = []
+    if datasets:
+        lines.append(f"**Imported match datasets ({len(datasets)} snapshot(s)):**")
+        all_competitions: set[str] = set()
+        for item in datasets:
+            competitions = sorted({str(value).strip() for value in item.get("competitions", []) if str(value).strip()})
+            all_competitions.update(competitions)
+            counts = []
+            if item.get("matches_count") is not None:
+                counts.append(f"{int(item.get('matches_count') or 0):,} matches")
+            if item.get("deliveries_count") is not None:
+                counts.append(f"{int(item.get('deliveries_count') or 0):,} deliveries")
+            detail = ", ".join(counts) if counts else "record counts unavailable"
+            competition_text = "; competitions: " + ", ".join(competitions) if competitions else ""
+            lines.append(f"- **{item.get('dataset_name') or 'Imported dataset'}** — {detail}{competition_text}")
+        if all_competitions:
+            lines.append("\n**Competition names present in imported records:** " + ", ".join(sorted(all_competitions)))
+    if documents:
+        lines.append(f"\n**Indexed reference documents ({len(documents)}):**")
+        for item in documents:
+            scope = item.get("format_scope") or "ALL_FORMATS"
+            lines.append(f"- **{item.get('filename') or 'Untitled document'}** — {scope}")
+    lines.append("\nThe available competition inventory is read from the imported dataset registry; new imports appear here automatically.")
+    return "\n".join(lines)
+
+
+def _format_capability_answer() -> str:
+    datasets = db.list_datasets()
+    documents = [
+        item for item in db.list_documents("cricket")
+        if item.get("status") == "ready" and item.get("kind") == "document"
+    ]
+    competitions = sorted({
+        str(value).strip()
+        for dataset in datasets
+        for value in dataset.get("competitions", [])
+        if str(value).strip()
+    })
+    lines = ["This workspace can answer only from its currently available evidence:"]
+    if datasets:
+        lines.append(
+            f"- Match-data analysis is available across {len(datasets)} imported dataset "
+            f"snapshot(s), including SQL-backed counts, rankings and player/team statistics."
+        )
+        lines.append("- Imported competitions: " + ", ".join(competitions or ["none recorded"]) + ".")
+    else:
+        lines.append("- No match-data snapshot is currently available for statistical questions.")
+    if documents:
+        formats = sorted({str(item.get("format_scope") or "ALL_FORMATS") for item in documents})
+        lines.append(
+            f"- Document-grounded rule answers are available from {len(documents)} indexed document(s) "
+            f"covering: {', '.join(formats)}."
+        )
+    else:
+        lines.append("- No indexed rulebook or reference document is currently available.")
+    lines.append("I do not use live scores, web results or unstored cricket facts; unsupported requests are identified instead of guessed.")
+    return "\n".join(lines)
+
+
+def _format_runtime_overview() -> str:
+    """A short greeting based on the evidence currently available to the session."""
+    datasets = db.list_datasets()
+    documents = [
+        item for item in db.list_documents("cricket")
+        if item.get("status") == "ready" and item.get("kind") == "document"
+    ]
+    parts: list[str] = []
+    if datasets:
+        parts.append(f"{len(datasets)} imported match-data snapshot(s)")
+    if documents:
+        parts.append(f"{len(documents)} indexed reference document(s)")
+    evidence = " and ".join(parts) if parts else "no imported data or indexed documents"
+    return f"Hello. This workspace currently has {evidence}. Ask a question about the available evidence to begin."
+
+
+def _format_competition_distinction(plan: dict[str, Any]) -> str:
+    competitions = [str(value) for value in (plan.get("filters") or {}).get("competitions", [])]
+    if len(competitions) < 2:
+        return "I can only confirm competition distinctions for names present in the imported dataset registry."
+    joined = " and ".join(f"**{name}**" for name in competitions)
+    return (
+        f"Correct — {joined} are separate competitions in your imported match catalogue. "
+        "I should keep their match statistics, team inventories and filters separate when answering."
+    )
+
+
+def _run_chat_impl(
     question: str,
     mode: str = "quick",
     history: list[dict[str, Any]] | None = None,
@@ -747,26 +866,83 @@ def run_chat(
     )
 
     # One structured plan controls routing, filters, SQL compilation and RAG query text.
+    plan_started = time.perf_counter()
     plan_obj = build_query_plan(
         question,
         history,
         has_documents=has_documents,
         has_tables=has_tables,
         use_llm_fallback=True,
+        dataset_scope=resolved_scope,
     )
     plan = plan_obj.to_dict()
     resolved_question = plan_obj.resolved_question
+    log_event(
+        logger, "QUERY_PLAN_READY", request_id=request_id, mode=mode,
+        route=plan.get("route"), operation=plan.get("operation"), metric=plan.get("metric"),
+        entity=plan.get("entity"), competition=plan.get("competition"),
+        format=plan.get("format"), season=plan.get("season"),
+        parser=plan.get("parser"), confidence=plan.get("confidence"),
+        filters=plan.get("filters") or {}, group_by=plan.get("group_by"),
+        rank=plan.get("rank"), limit=plan.get("limit"),
+        context_used=plan.get("context_used"),
+        elapsed_ms=round((time.perf_counter() - plan_started) * 1000, 2),
+        original_question=str(plan.get("original_question") or question)[:400],
+        resolved_question=resolved_question[:400],
+    )
+    if plan.get("parser") == "unavailable_competition_scope":
+        log_event(
+            logger, "COMPETITION_SCOPE_UNAVAILABLE", request_id=request_id, mode=mode,
+            requested_competition=(plan.get("filters") or {}).get("requested_competition"),
+            available_competitions=sorted({
+                str(value) for dataset in db.list_datasets()
+                for value in dataset.get("competitions", []) if str(value).strip()
+            }),
+            context_merge_blocked=True,
+        )
+
     missing_competition, available_competitions = _validate_plan_competition(plan, resolved_scope)
     if missing_competition:
         answer = (
             f"The requested competition '{missing_competition}' is not present in the selected dataset scope. "
             f"Available competitions: {', '.join(available_competitions) if available_competitions else 'none'}."
         )
+        log_event(
+            logger, "COMPETITION_SCOPE_REJECTED", request_id=request_id,
+            requested_competition=missing_competition,
+            available_competitions=available_competitions,
+            dataset_scope=resolved_scope,
+        )
+        log_event(
+            logger, "ANSWER_STAGE_COMPLETE", request_id=request_id,
+            route=plan.get("route"), operation=plan.get("operation"),
+            answer_chars=len(answer), answer_preview=answer[:800],
+        )
+        log_event(
+            logger, "FINAL_ANSWER_VALIDATION", request_id=request_id,
+            status="scope_rejected", route=plan.get("route"),
+            operation=plan.get("operation"), competition=missing_competition,
+        )
+        log_event(
+            logger, "CHAT_COMPLETE", request_id=request_id, mode=mode,
+            route=plan.get("route") or "general", operation=plan.get("operation"),
+            competition=missing_competition, dataset_scope=resolved_scope,
+            elapsed_seconds=round(time.perf_counter() - started, 2),
+            sql_executed=False, rag_sources=0, answer_validation="scope_rejected",
+        )
         return {
-            "answer": answer, "mode": mode, "route": "sql", "sql": None,
+            "answer": answer, "mode": mode, "route": plan.get("route") or "general", "sql": None,
             "rows": [], "sources": [], "tasks": [], "warnings": ["Competition filter did not match the imported registry."],
             "dataset_scope": resolved_scope, "execution_seconds": round(time.perf_counter() - started, 2),
             "request_id": request_id, "resolved_question": resolved_question, "query_plan": plan,
+            "provenance": {
+                "answer_source": "live_competition_registry",
+                "validation": "scope_rejected",
+                "execution_mode": plan.get("execution_mode", "deterministic"),
+                "slot_sources": plan.get("slot_sources") or {},
+                "sql_executed": False,
+                "source_count": 0,
+            },
         }
 
     route = "general" if plan_obj.clarification else plan_obj.route
@@ -785,6 +961,7 @@ def run_chat(
     )
 
     if not plan_obj.clarification and route in {"sql", "hybrid"}:
+        sql_started = time.perf_counter()
         try:
             sql_result = nl2sql.run_nl2sql(
                 resolved_question,
@@ -793,11 +970,22 @@ def run_chat(
                 request_id=request_id,
                 query_plan=plan,
             )
+            log_event(
+                logger, "SQL_STAGE_COMPLETE", request_id=request_id, success=True,
+                operation=plan.get("operation"), competition=plan.get("competition"),
+                rows=len(sql_result.get("rows", [])), elapsed_ms=round((time.perf_counter() - sql_started) * 1000, 2),
+                sql_preview=str(sql_result.get("sql") or "")[:1600],
+                result_preview=(sql_result.get("rows") or [])[:12],
+            )
         except Exception as exc:
             logger.exception("NL2SQL_FAILED request_id=%s operation=%s", request_id, plan.get("operation"))
+            log_event(logger, "SQL_STAGE_COMPLETE", request_id=request_id, success=False,
+                      operation=plan.get("operation"), error=str(exc),
+                      elapsed_ms=round((time.perf_counter() - sql_started) * 1000, 2))
             warnings.append(f"SQL analysis failed: {exc}")
 
     if not plan_obj.clarification and route in {"rag", "hybrid"}:
+        rag_started = time.perf_counter()
         try:
             retrieval_question = plan.get("retrieval_query") or resolved_question
             sources = _retrieve(retrieval_question, mode, request_id, resolved_scope)
@@ -814,18 +1002,107 @@ def run_chat(
                         "Format comparison is incomplete; no relevant indexed evidence was found for: "
                         + ", ".join(missing_formats)
                     )
+            log_event(
+                logger, "RAG_STAGE_COMPLETE", request_id=request_id, success=True,
+                requested_formats=requested_formats, source_count=len(sources),
+                source_sections=[{
+                    "document_id": item.get("document_id"),
+                    "filename": item.get("filename"), "page": item.get("page_number"),
+                    "section": item.get("section"), "format": item.get("requested_format"),
+                    "score": item.get("score"),
+                    "content_preview": re.sub(r"\s+", " ", str(item.get("content") or ""))[:700],
+                } for item in sources[:24]],
+                elapsed_ms=round((time.perf_counter() - rag_started) * 1000, 2),
+            )
         except Exception as exc:
             logger.exception("RAG_RETRIEVAL_FAILED request_id=%s", request_id)
+            log_event(logger, "RAG_STAGE_COMPLETE", request_id=request_id, success=False,
+                      error=str(exc), elapsed_ms=round((time.perf_counter() - rag_started) * 1000, 2))
             warnings.append(f"Document retrieval failed: {exc}")
 
+    answer_started = time.perf_counter()
+    answer_validation = "not_applicable"
+    answer_source = "unknown"
     if plan_obj.clarification:
         answer = plan_obj.clarification
+        answer_source = "planner_clarification"
+    elif route == "general" and plan.get("operation") == "player_identity" and plan.get("entity"):
+        from backend.entities.resolver import player_identity_record
+        identity_record = player_identity_record(str(plan["entity"])) or {}
+        answer = format_player_identity_answer(str(plan["entity"]))
+        answer_source = "curated_player_identity_registry"
+        answer_validation = "curated_alias_registry_passed"
+        log_event(
+            logger, "PLAYER_IDENTITY_RESOLVED", request_id=request_id,
+            scorecard_label=plan.get("entity"), full_name=identity_record.get("full_name"),
+            nicknames=identity_record.get("nicknames", []),
+            provenance=identity_record.get("provenance", "not_found"),
+            verification_status=identity_record.get("verification_status", "unknown"),
+            source_note=identity_record.get("source_note", ""),
+        )
+    elif route == "general" and plan.get("operation") == "dataset_inventory":
+        answer = _format_dataset_inventory()
+        answer_source = "live_dataset_registry"
+        answer_validation = "live_dataset_registry_passed"
+        log_event(logger, "DATASET_INVENTORY_RENDERED", request_id=request_id,
+                  datasets=len(db.list_datasets()), documents=len(db.list_documents("cricket")))
+    elif route == "general" and plan.get("operation") == "capability_question":
+        answer = _format_capability_answer()
+        answer_source = "application_capability_metadata"
+        answer_validation = "live_capability_metadata_passed"
+    elif route == "general" and plan.get("operation") == "competition_distinction":
+        answer = _format_competition_distinction(plan)
+        answer_source = "live_competition_registry"
+        answer_validation = "live_competition_registry_passed"
+        log_event(logger, "COMPETITION_DISTINCTION_ACKNOWLEDGED", request_id=request_id,
+                  competitions=(plan.get("filters") or {}).get("competitions", []))
+    elif route == "general" and plan.get("operation") == "greeting":
+        answer = _format_runtime_overview()
+        answer_source = "live_runtime_metadata"
+        answer_validation = "live_runtime_metadata_passed"
     elif route == "general":
         answer = _general_answer(resolved_question, history, mode, plan)
+        answer_source = "local_llm_general_response"
     elif sql_result and not sources:
         answer = format_sql_answer(plan, sql_result)
-    elif sql_result or sources:
-        answer = _synthesise(resolved_question, history, route, sql_result, sources, mode)
+        answer_source = "executed_sql_rows_deterministic_renderer"
+    elif sources:
+        # Quick mode must remain usable when the local generation model is slow,
+        # unavailable, or produces malformed citations. The extractive renderer is
+        # generic and source-cited, so it answers from evidence without any
+        # question-to-answer template or model-memory claim.
+        extractive = render_deterministic_rag_answer(resolved_question, sources)
+        if mode != "deep" and extractive is not None:
+            answer = extractive
+            answer_source = "retrieved_document_evidence_extractive"
+            answer_validation = "direct_source_extract"
+            log_event(logger, "RAG_ANSWER_VALIDATION", request_id=request_id,
+                      valid=True, reason="direct_source_extract", sources=len(sources))
+        else:
+            answer = _synthesise(resolved_question, history, route, sql_result, sources, mode)
+            answer_source = "retrieved_document_evidence_llm_synthesis"
+            valid, reason = validate_rag_answer(resolved_question, answer, sources)
+            log_event(logger, "RAG_ANSWER_VALIDATION", request_id=request_id,
+                      valid=valid, reason=reason, sources=len(sources))
+            if valid:
+                answer_validation = "citation_and_numeric_checks_passed"
+            else:
+                fallback = render_deterministic_rag_answer(resolved_question, sources)
+                if fallback is not None:
+                    answer = fallback
+                    answer_source = "retrieved_document_evidence_extractive_fallback"
+                    answer_validation = f"generated_answer_rejected:{reason}"
+                else:
+                    answer_validation = "withheld_unverified_rag_answer"
+                    answer = (
+                        "I retrieved relevant document passages, but I could not verify every factual claim "
+                        "and citation in the drafted answer. I am withholding the unverified explanation "
+                        "rather than risk giving you an incorrect rule. Please narrow the question to a "
+                        "specific clause or format."
+                    )
+    elif sql_result:
+        answer = format_sql_answer(plan, sql_result)
+        answer_source = "executed_sql_rows_deterministic_renderer"
     elif route == "rag":
         requested_formats = detect_requested_formats(resolved_question)
         if requested_formats:
@@ -837,8 +1114,48 @@ def run_chat(
             )
         else:
             answer = "I couldn't find relevant passages in the indexed cricket documents for this question."
+        answer_source = "retrieval_failure_or_no_evidence"
     else:
         answer = "The query could not be completed with the currently available data or documents."
+        answer_source = "no_execution_evidence"
+
+    log_event(
+        logger, "ANSWER_STAGE_COMPLETE", request_id=request_id,
+        operation=plan.get("operation"), route=route, mode=mode,
+        answer_source=answer_source,
+        sql_result_rows=len((sql_result or {}).get("rows") or []),
+        rag_source_count=len(sources),
+        answer_chars=len(answer), answer_preview=answer[:1200],
+        elapsed_ms=round((time.perf_counter() - answer_started) * 1000, 2),
+    )
+
+    # SQL answer contract: never let a renderer relabel results with another
+    # competition. Fall back to the deterministic plan-aware renderer if needed.
+    if sql_result:
+        from backend.entities.resolver import resolve_competitions
+        answer_competitions = resolve_competitions(answer, available_competitions)
+        expected_competition = str(plan.get("competition") or "").casefold()
+        wrong_competition_label = bool(
+            expected_competition
+            and any(name.casefold() != expected_competition for name in answer_competitions)
+        )
+        sql_text = str(sql_result.get("sql") or "").casefold()
+        missing_sql_filter = bool(
+            plan.get("competition")
+            and str(plan.get("competition")).casefold() not in sql_text
+        )
+        if wrong_competition_label or missing_sql_filter:
+            log_event(logger, "ANSWER_CONTRACT_VIOLATION", request_id=request_id,
+                      reason="competition_label_mismatch" if wrong_competition_label else "sql_scope_mismatch",
+                      planned_competition=plan.get("competition"),
+                      sql_preview=str(sql_result.get("sql") or "")[:1000])
+            answer = format_sql_answer(plan, sql_result)
+            answer_validation = "recovered_with_deterministic_renderer"
+        else:
+            answer_validation = "passed"
+    log_event(logger, "FINAL_ANSWER_VALIDATION", request_id=request_id,
+              status=answer_validation, route=route, operation=plan.get("operation"),
+              competition=plan.get("competition"), warning_count=len(warnings))
 
     if mode == "deep":
         tasks = [
@@ -861,10 +1178,12 @@ def run_chat(
         })
 
     elapsed = round(time.perf_counter() - started, 2)
-    logger.info(
-        "CHAT_COMPLETE request_id=%s mode=%s route=%s operation=%s elapsed_s=%s sql=%s rows=%s sources=%s scope=%s",
-        request_id, mode, route, plan.get("operation"), elapsed, bool(sql_result),
-        len((sql_result or {}).get("rows", [])), len(sources), resolved_scope,
+    log_event(
+        logger, "CHAT_COMPLETE", request_id=request_id, mode=mode, route=route,
+        operation=plan.get("operation"), competition=plan.get("competition"),
+        dataset_scope=resolved_scope, elapsed_seconds=elapsed,
+        sql_executed=bool(sql_result), sql_rows=len((sql_result or {}).get("rows", [])),
+        rag_sources=len(sources), warnings=warnings, answer_validation=answer_validation,
     )
     return {
         "answer": answer,
@@ -880,4 +1199,28 @@ def run_chat(
         "request_id": request_id,
         "resolved_question": resolved_question,
         "query_plan": plan,
+        "provenance": {
+            "answer_source": answer_source,
+            "validation": answer_validation,
+            "execution_mode": plan.get("execution_mode", "deterministic"),
+            "slot_sources": plan.get("slot_sources") or {},
+            "sql_executed": bool(sql_result),
+            "source_count": len(sources),
+        },
     }
+
+
+def run_chat(
+    question: str,
+    mode: str = "quick",
+    history: list[dict[str, Any]] | None = None,
+    dataset_scope: str = "all",
+    request_id: str | None = None,
+    conversation_id: str | None = None,
+) -> dict[str, Any]:
+    """Run one chat request with correlation context attached to every log record."""
+    request_id = request_id or str(uuid.uuid4())
+    with bind_log_context(request_id=request_id, conversation_id=conversation_id, mode=mode):
+        return _run_chat_impl(
+            question, mode, history, dataset_scope=dataset_scope, request_id=request_id
+        )

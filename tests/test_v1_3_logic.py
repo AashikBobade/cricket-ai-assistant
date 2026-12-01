@@ -16,7 +16,7 @@ def test_all_python_sources_parse():
             ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 
-def test_no_ball_query_expansion_targets_core_clauses():
+def test_query_expansion_does_not_inject_rule_clauses():
     pytest.importorskip("duckdb")
     pytest.importorskip("sqlglot")
     pytest.importorskip("qdrant_client")
@@ -25,12 +25,9 @@ def test_no_ball_query_expansion_targets_core_clauses():
 
     variants = _query_variants("What are the rules regarding a no-ball in ODI?")
     combined = " ".join(variants).lower()
-    assert "21.5" in combined
-    assert "21.6" in combined
-    assert "21.10" in combined
-    assert "21.15" in combined
-    assert "21.17" in combined
-    assert "17.3" in combined
+    assert variants[0] == "What are the rules regarding a no-ball in ODI?"
+    assert "clause 21" not in combined
+    assert len(variants) <= 4
 
 
 def test_format_same_followup_resolves_to_comparison():

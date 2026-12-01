@@ -29,6 +29,13 @@ class QueryPlan:
     parser: str = "rules"
     context_used: bool = False
     filters: dict[str, Any] = field(default_factory=dict)
+    # Records where each slot came from so a context merge can never hide an
+    # explicit user constraint.  Existing persisted plans simply deserialize
+    # with an empty mapping.
+    slot_sources: dict[str, str] = field(default_factory=dict)
+    # A small, serializable statement of why the plan is safe to execute. This
+    # is returned to clients as part of answer provenance, not used as evidence.
+    execution_mode: str = "deterministic"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -37,4 +44,15 @@ class QueryPlan:
     def from_dict(cls, value: dict[str, Any]) -> "QueryPlan":
         allowed = cls.__dataclass_fields__.keys()
         payload = {key: value[key] for key in allowed if key in value}
+        # Older persisted LLM plans sometimes contain the literal string
+        # "null" instead of JSON null. Treating it as a real entity/filter led
+        # to replies containing only "null".
+        for key in (
+            "operation", "metric", "entity_type", "entity", "competition",
+            "format", "season", "group_by", "retrieval_query", "clarification",
+        ):
+            if isinstance(payload.get(key), str) and payload[key].strip().casefold() in {
+                "", "null", "none", "n/a", "unknown",
+            }:
+                payload[key] = None
         return cls(**payload)
