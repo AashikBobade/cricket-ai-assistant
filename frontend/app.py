@@ -9,6 +9,13 @@ from typing import Any
 import requests
 import streamlit as st
 
+if __package__:
+    # Package-style imports are used by tests and other Python callers.
+    from .dataset_import_state import EPOCH_KEY, FEEDBACK_KEY, import_widget_keys, queue_import_success
+else:
+    # `streamlit run frontend/app.py` puts the frontend directory on sys.path.
+    from dataset_import_state import EPOCH_KEY, FEEDBACK_KEY, import_widget_keys, queue_import_success
+
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 REQUEST_TIMEOUT = (10, 900)
 DOCUMENT_TYPES = [
@@ -467,10 +474,17 @@ def render_datasets_workspace(datasets: list[dict[str, Any]]) -> None:
     metric_cols[2].metric("Deliveries", f"{total_deliveries:,}")
 
     st.subheader("Import a Cricsheet archive")
+    feedback = st.session_state.pop(FEEDBACK_KEY, None)
+    if feedback:
+        st.success(feedback)
+    # Never mutate a widget's key after its widget has been instantiated. A
+    # post-import rerun rotates the widget keys and leaves its old state alone.
+    import_epoch = int(st.session_state.get(EPOCH_KEY, 0))
+    name_widget_key, archive_widget_key = import_widget_keys(import_epoch)
     left, right = st.columns([1.3, 1])
     with left:
-        dataset_name = st.text_input("Dataset display name", placeholder="e.g. SA20 2025", key="dataset_name_v130")
-        zip_file = st.file_uploader("Cricsheet JSON ZIP", type=["zip"], key="cricsheet_zip_v130")
+        dataset_name = st.text_input("Dataset display name", placeholder="e.g. SA20 2025", key=name_widget_key)
+        zip_file = st.file_uploader("Cricsheet JSON ZIP", type=["zip"], key=archive_widget_key)
         if st.button("Import as a new dataset", type="primary", disabled=zip_file is None):
             with st.spinner("Importing and validating match files…"):
                 try:
@@ -483,13 +497,13 @@ def render_datasets_workspace(datasets: list[dict[str, Any]]) -> None:
                     response.raise_for_status()
                     result = response.json()
                     if result.get("already_imported"):
-                        st.info(f"This exact archive is already imported as {result.get('dataset_name')}.")
+                        feedback = f"This exact archive is already imported as {result.get('dataset_name')}."
                     else:
-                        st.success(
+                        feedback = (
                             f"Added {result['dataset_name']}: {result['matches_count']:,} matches and "
                             f"{result['deliveries_count']:,} deliveries. Older imports were preserved."
                         )
-                    st.session_state.dataset_name_v130 = ""
+                    queue_import_success(st.session_state, feedback, import_epoch)
                     st.session_state["query_dataset_scope_v123"] = "All imported datasets"
                     st.rerun()
                 except Exception as exc:

@@ -32,6 +32,12 @@ def _parse_match(match_data: dict[str, Any], match_id: str) -> tuple[dict[str, A
     outcome = info.get("outcome") or {}
     toss = info.get("toss") or {}
     outcome_by = outcome.get("by") or {}
+    registry_people = ((info.get("registry") or {}).get("people") or {})
+
+    def person_id(label: Any) -> str | None:
+        """Return Cricsheet's stable person ID for a scorecard label, when present."""
+        value = registry_people.get(str(label)) if label is not None else None
+        return str(value).strip() or None if value else None
 
     match = {
         "match_id": str(match_id),
@@ -89,14 +95,21 @@ def _parse_match(match_data: dict[str, Any], match_id: str) -> tuple[dict[str, A
                     "match_date": match["match_date"],
                     "season": match["season"],
                     "competition": match["competition"],
+                    "match_type": match["match_type"],
+                    "gender": match["gender"],
+                    "event_match_number": match["event_match_number"],
+                    "event_stage": match["event_stage"],
                     "innings_number": innings_number,
                     "batting_team": batting_team,
                     "bowling_team": bowling_team,
                     "over_number": int(over.get("over", 0) or 0),
                     "delivery_number": delivery_number,
                     "batter": delivery.get("batter"),
+                    "batter_person_id": person_id(delivery.get("batter")),
                     "bowler": delivery.get("bowler"),
+                    "bowler_person_id": person_id(delivery.get("bowler")),
                     "non_striker": delivery.get("non_striker"),
+                    "non_striker_person_id": person_id(delivery.get("non_striker")),
                     "batter_runs": int(runs.get("batter", 0) or 0),
                     "extras_runs": int(runs.get("extras", 0) or 0),
                     "total_runs": total_runs,
@@ -111,6 +124,7 @@ def _parse_match(match_data: dict[str, Any], match_id: str) -> tuple[dict[str, A
                     "wicket_kinds_json": json.dumps(kinds, ensure_ascii=False),
                     "wickets_json": json.dumps(wickets, ensure_ascii=False),
                     "player_out": _first([w.get("player_out") for w in wickets]),
+                    "player_out_person_id": person_id(_first([w.get("player_out") for w in wickets])),
                     "wicket_count": len(wickets),
                     "bowler_wickets": bowler_wickets,
                     "is_super_over": is_super_over,

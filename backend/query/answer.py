@@ -124,6 +124,20 @@ def format_sql_answer(plan: dict[str, Any], sql_result: dict[str, Any]) -> str:
 
     first = rows[0]
 
+    # Tool-planned player queries retain an authoritative resolved scorecard
+    # label in the plan even though they are not mapped to a legacy operation.
+    if plan.get("entity_type") == "player" and plan.get("entity"):
+        if "total_runs" in first:
+            value = first.get("total_runs")
+            if value is None:
+                return f"No batting records were found for **{plan['entity']}**{qualifier_text}."
+            return f"**{plan['entity']}** has **{_fmt(value)} batting runs**{qualifier_text}."
+        if "total_wickets" in first:
+            value = first.get("total_wickets")
+            if value is None:
+                return f"No bowler-credited wicket records were found for **{plan['entity']}**{qualifier_text}."
+            return f"**{plan['entity']}** has taken **{_fmt(value)} bowler-credited wickets**{qualifier_text}."
+
     if operation == "rank_players":
         rank = int(plan.get("rank") or 1)
         limit = int(plan.get("limit") or 1)
@@ -202,6 +216,10 @@ def format_sql_answer(plan: dict[str, Any], sql_result: dict[str, Any]) -> str:
 
     if "total_matches" in first:
         return f"There are **{_fmt(first.get('total_matches'))} matches** in {scope_text}."
+    if "total_runs" in first and first.get("total_runs") is None:
+        return f"No matching batting records were found{qualifier_text}."
+    if "total_wickets" in first and first.get("total_wickets") is None:
+        return f"No matching bowler-credited wicket records were found{qualifier_text}."
     if "matches" in first and "competition" in first:
         return _markdown_table(rows)
     if "wins" in first and "team" in first:

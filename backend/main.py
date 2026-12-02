@@ -253,17 +253,32 @@ def chat_endpoint(body: ChatRequest) -> dict:
     conversation = db.get_conversation(body.conversation_id)
     if conversation is None:
         raise HTTPException(status_code=404, detail="Conversation not found.")
-    history = [
-        {
+    history = []
+    for item in conversation["messages"]:
+        query_plan = item.get("query_plan") or {}
+        rows = (item.get("rows") or [])[:8]
+        semantic_summary = None
+        if item.get("role") == "assistant" and query_plan:
+            semantic_summary = {
+                "route": query_plan.get("route"),
+                "metric": query_plan.get("metric"),
+                "operation": query_plan.get("operation"),
+                "entity": query_plan.get("entity"),
+                "competition": query_plan.get("competition"),
+                "season": query_plan.get("season"),
+                "scope": (item.get("provenance") or {}).get("dataset_scope"),
+                "result_columns": list(rows[0].keys()) if rows else [],
+                "result_sample": rows[:2],
+            }
+        history.append({
             "role": item["role"],
             "content": item["content"],
             "sql": item.get("sql"),
-            "rows": (item.get("rows") or [])[:8],
+            "rows": rows,
             "sources": (item.get("sources") or [])[:4],
-            "query_plan": item.get("query_plan"),
-        }
-        for item in conversation["messages"]
-    ]
+            "query_plan": query_plan,
+            "semantic_summary": semantic_summary,
+        })
     db.append_message(body.conversation_id, "user", body.question, mode=body.mode)
     request_id = str(uuid.uuid4())
     # Keep the context active through persistence and exception handling so every

@@ -21,6 +21,15 @@ def _entity_match(column: str, value: Any) -> str:
     return f"{column} ILIKE '{escaped}'"
 
 
+def _player_match(plan: dict[str, Any], role: str) -> str:
+    """Filter a resolved player by stable Cricsheet ID when it is available."""
+    person_id = (plan.get("filters") or {}).get("player_person_id")
+    if person_id:
+        return f"{role}_person_id = {_literal(person_id)}"
+    entity = plan.get("entity")
+    return _entity_match(role, entity)
+
+
 def _canonical_team_case(column: str, competition: str | None = None) -> str:
     """Canonicalize team labels only with the registry for their competition.
 
@@ -83,17 +92,9 @@ def _filters(plan: dict[str, Any], table_alias: str = "", source: str = "deliver
             f"UPPER(CAST({match_type_expr} AS VARCHAR)) LIKE 'T20%'" if fmt == "T20"
             else f"UPPER(CAST({match_type_expr} AS VARCHAR)) = '{fmt}'"
         )
-        if source == "matches":
-            clauses.append(format_predicate)
-        else:
-            match_id = f"{table_alias}.match_id" if table_alias else "deliveries.match_id"
-            dataset_id = f"{table_alias}.dataset_id" if table_alias else "deliveries.dataset_id"
-            clauses.append(
-                "EXISTS (SELECT 1 FROM matches AS m WHERE "
-                f"m.match_id={match_id} AND m.dataset_id={dataset_id} AND "
-                + ("UPPER(CAST(m.match_type AS VARCHAR)) LIKE 'T20%'" if fmt == "T20" else f"UPPER(CAST(m.match_type AS VARCHAR)) = '{fmt}'")
-                + ")"
-            )
+        # Match filters are denormalized onto delivery rows during Cricsheet
+        # ingestion, so the compiler never needs an analytics-time table join.
+        clauses.append(format_predicate)
     return " AND ".join(clauses)
 
 
@@ -113,14 +114,14 @@ def compile_query_plan(plan: dict[str, Any]) -> str | None:
         if not entity:
             return None
         if operation == "player_runs":
-            column, predicate, label = "SUM(batter_runs)", f"{_entity_match('batter', entity)}", "total_runs"
+            column, predicate, label = "SUM(batter_runs)", _player_match(plan, "batter"), "total_runs"
             group = ""
         elif operation == "player_wickets":
-            column, predicate, label = "SUM(bowler_wickets)", f"{_entity_match('bowler', entity)}", "total_wickets"
+            column, predicate, label = "SUM(bowler_wickets)", _player_match(plan, "bowler"), "total_wickets"
             group = ""
         else:
             column = "ROUND(100.0 * SUM(batter_runs) / NULLIF(SUM(balls_faced), 0), 2)"
-            predicate, label, group = f"{_entity_match('batter', entity)}", "strike_rate", ""
+            predicate, label, group = _player_match(plan, "batter"), "strike_rate", ""
         where = _where(plan)
         return (
             f"SELECT {column} AS {label} FROM deliveries WHERE {where} "
@@ -134,7 +135,7 @@ def compile_query_plan(plan: dict[str, Any]) -> str | None:
         return (
             "SELECT ROUND(6.0 * SUM(bowler_runs_conceded) / "
             "NULLIF(COUNT(*) FILTER (WHERE is_legal_delivery), 0), 2) AS economy_rate "
-            "FROM deliveries WHERE " + where + f" AND {_entity_match('bowler', entity)}"
+            "FROM deliveries WHERE " + where + f" AND {_player_match(plan, 'bowler')}"
         )
 
     if operation == "player_matches":
@@ -144,7 +145,7 @@ def compile_query_plan(plan: dict[str, Any]) -> str | None:
         return (
             "SELECT COUNT(DISTINCT CAST(dataset_id AS VARCHAR) || ':' || CAST(match_id AS VARCHAR)) "
             "AS matches_played FROM deliveries WHERE " + where +
-            f" AND ({_entity_match('batter', entity)} OR {_entity_match('bowler', entity)})"
+            f" AND ({_player_match(plan, 'batter')} OR {_player_match(plan, 'bowler')})"
         )
 
     if operation == "player_teams":
@@ -156,9 +157,9 @@ def compile_query_plan(plan: dict[str, Any]) -> str | None:
         return (
             "WITH player_teams AS ("
             "SELECT dataset_id, match_id, match_date, batting_team AS team FROM deliveries "
-            f"WHERE {where} AND {_entity_match('batter', entity)} UNION ALL "
+            f"WHERE {where} AND {_player_match(plan, 'batter')} UNION ALL "
             "SELECT dataset_id, match_id, match_date, bowling_team AS team FROM deliveries "
-            f"WHERE {where} AND {_entity_match('bowler', entity)}"
+            f"WHERE {where} AND {_player_match(plan, 'bowler')}"
             ") SELECT team, COUNT(DISTINCT CAST(dataset_id AS VARCHAR) || ':' || CAST(match_id AS VARCHAR)) "
             "AS matches_played, MAX(CAST(match_date AS VARCHAR)) AS last_seen "
             "FROM player_teams WHERE team IS NOT NULL AND TRIM(CAST(team AS VARCHAR)) <> '' "

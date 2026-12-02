@@ -866,27 +866,80 @@ def _run_chat_impl(
         for item in db.list_documents("cricket")
     )
 
+    # A direct short reply to a planner clarification is a constraint value,
+    # not a new standalone question. Only reuse the immediately preceding user
+    # request and only when the reply resolves a live competition name.
+    planning_question = question
+    if history and len(question.split()) <= 4:
+        from backend.entities.resolver import resolve_competition
+        answer = next((item for item in reversed(history) if item.get("role") == "assistant"), None)
+        previous = next((item for item in reversed(history) if item.get("role") == "user"), None)
+        competition = resolve_competition(question, [
+            str(value) for dataset in datasets for value in dataset.get("competitions", [])
+        ])
+        if answer and previous and competition and (answer.get("query_plan") or {}).get("operation") == "clarification":
+            planning_question = f"{previous.get('content', '').strip()} in {competition}"
+            logger.info("CLARIFICATION_VALUE_RESOLVED original=%r rewritten=%r", question, planning_question)
+
+    from backend.entities.resolver import extract_player_from_question
+    player_hint = extract_player_from_question(planning_question)
+    if player_hint and player_hint.get("matched_text") and player_hint.get("canonical_name"):
+        planning_question = re.sub(
+            re.escape(str(player_hint["matched_text"])),
+            str(player_hint["canonical_name"]),
+            planning_question,
+            flags=re.IGNORECASE,
+        )
+
     # The normal path is an LLM-selected evidence tool.  The legacy structured
     # planner remains only as a local-model resilience fallback, so new question
     # shapes are not silently coerced into a nearby hand-written operation.
     plan_started = time.perf_counter()
-    plan_obj = build_tool_plan(
-        question,
-        history=history,
-        dataset_scope=resolved_scope,
-        has_tables=has_tables,
-        has_documents=has_documents,
-    )
-    if plan_obj is None:
-        plan_obj = build_query_plan(
-            question,
-            history,
-            has_documents=has_documents,
-            has_tables=has_tables,
-            use_llm_fallback=True,
-            dataset_scope=resolved_scope,
+    if player_hint and player_hint.get("ambiguous"):
+        from backend.query.models import QueryPlan
+        candidates = player_hint.get("candidates") or []
+        candidate_labels = [
+            str(item.get("canonical_name"))
+            for item in candidates if isinstance(item, dict) and item.get("canonical_name")
+        ]
+        plan_obj = QueryPlan(
+            original_question=question,
+            resolved_question=question,
+            route="general",
+            operation="clarification",
+            clarification=(
+                "I found multiple imported players matching that name: "
+                + ", ".join(f"**{label}**" for label in candidate_labels[:8])
+                + ". Which player do you mean?"
+            ),
+            confidence=1.0,
+            parser="cricsheet_people_register",
+            filters={"player_candidates": candidates, "entity_resolution": player_hint.get("matched_by")},
+            execution_mode="identity_resolution",
+            tool_action="clarify",
         )
-        plan_obj.execution_mode = "legacy_resilience_fallback"
+    else:
+        plan_obj = build_tool_plan(
+            planning_question,
+            history=history,
+            dataset_scope=resolved_scope,
+            has_tables=has_tables,
+            has_documents=has_documents,
+            player_hint=player_hint,
+        )
+        if plan_obj is None:
+            plan_obj = build_query_plan(
+                planning_question,
+                history,
+                has_documents=has_documents,
+                has_tables=has_tables,
+                use_llm_fallback=True,
+                dataset_scope=resolved_scope,
+            )
+            plan_obj.execution_mode = "legacy_resilience_fallback"
+    if planning_question != question:
+        plan_obj.original_question = question
+        plan_obj.resolved_question = planning_question
     plan = plan_obj.to_dict()
     resolved_question = plan_obj.resolved_question
     log_event(
@@ -1121,7 +1174,12 @@ def _run_chat_impl(
             answer = "I couldn't find relevant passages in the indexed cricket documents for this question."
         answer_source = "retrieval_failure_or_no_evidence"
     else:
-        answer = "The query could not be completed with the currently available data or documents."
+        answer = (
+            "I could not verify this result from the imported data. Please check the requested "
+            "player, competition, or metric against the available dataset and try again."
+            if warnings and any("SQL analysis failed" in warning for warning in warnings)
+            else "The query could not be completed with the currently available data or documents."
+        )
         answer_source = "no_execution_evidence"
 
     log_event(
@@ -1144,10 +1202,10 @@ def _run_chat_impl(
             expected_competition
             and any(name.casefold() != expected_competition for name in answer_competitions)
         )
-        sql_text = str(sql_result.get("sql") or "").casefold()
+        from backend.services.nl2sql import sql_enforces_competition
         missing_sql_filter = bool(
             plan.get("competition")
-            and str(plan.get("competition")).casefold() not in sql_text
+            and not sql_enforces_competition(str(sql_result.get("sql") or ""), str(plan["competition"]))
         )
         if wrong_competition_label or missing_sql_filter:
             log_event(logger, "ANSWER_CONTRACT_VIOLATION", request_id=request_id,
@@ -1209,6 +1267,7 @@ def _run_chat_impl(
             "validation": answer_validation,
             "execution_mode": plan.get("execution_mode", "deterministic"),
             "slot_sources": plan.get("slot_sources") or {},
+            "dataset_scope": resolved_scope,
             "sql_executed": bool(sql_result),
             "source_count": len(sources),
         },

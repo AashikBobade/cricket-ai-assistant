@@ -338,6 +338,14 @@ def dynamic_player_names() -> list[str]:
 
 def resolve_player(text: str, *, allow_fuzzy: bool = True) -> dict[str, Any] | None:
     """Resolve a player alias to the Cricsheet label; never infer a statistic or team."""
+    try:
+        from backend.entities.identity_registry import resolve_player_from_registry
+        registry_match = resolve_player_from_registry(text)
+        if registry_match and not registry_match.get("ambiguous"):
+            return registry_match
+    except Exception:
+        pass
+
     alias = extract_alias(text, "players")
     if alias:
         return {"canonical_name": alias, "matched_by": "alias", "confidence": 1.0}
@@ -367,15 +375,44 @@ def resolve_player(text: str, *, allow_fuzzy: bool = True) -> dict[str, Any] | N
 
 
 def extract_player_from_question(question: str) -> dict[str, Any] | None:
+    # The imported Cricsheet People Register is the primary identity source. It
+    # is searched before the small recent-player cache so historical players are
+    # discoverable without adding player-specific rules to this module.
+    try:
+        from backend.entities.identity_registry import resolve_player_from_registry
+        registry_match = resolve_player_from_registry(question)
+        if registry_match:
+            return registry_match
+    except Exception:
+        # Identity lookup must never make ordinary SQL planning unavailable when
+        # a user has not imported a local People Register snapshot yet.
+        pass
+
     alias = extract_alias(question, "players")
     if alias:
-        return {"canonical_name": alias, "matched_by": "alias", "confidence": 1.0}
+        section = load_aliases().get("players", {})
+        candidates = [alias, *(section.get(alias, []) if isinstance(section, dict) else [])]
+        normalized_question = f" {normalize_key(question)} "
+        matched = [
+            value for value in candidates
+            if f" {normalize_key(str(value))} " in normalized_question
+        ]
+        matched.sort(key=lambda value: len(normalize_key(str(value))), reverse=True)
+        return {
+            "canonical_name": alias,
+            "matched_by": "alias",
+            "matched_text": str(matched[0]) if matched else alias,
+            "confidence": 1.0,
+        }
     names = dynamic_player_names()
     normalized_question = f" {normalize_key(question)} "
     matches = [name for name in names if f" {normalize_key(name)} " in normalized_question]
     if matches:
         matches.sort(key=lambda value: len(normalize_key(value)), reverse=True)
-        return {"canonical_name": matches[0], "matched_by": "catalogue", "confidence": 1.0}
+        return {
+            "canonical_name": matches[0], "matched_by": "catalogue",
+            "matched_text": matches[0], "confidence": 1.0,
+        }
     return None
 
 

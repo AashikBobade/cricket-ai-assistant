@@ -111,7 +111,9 @@ def test_unavailable_competition_is_not_inherited_from_context():
     previous = _plan("How many teams are there in SA20?")
     history = [{"role": "assistant", "content": "Six.", "query_plan": previous.to_dict()}]
 
-    plan = _plan("in Big Bash League?", history=history)
+    # The live local catalogue now includes BBL; use a deliberately absent
+    # competition so this regression remains valid as snapshots are imported.
+    plan = _plan("in Never Imported Premier League?", history=history)
 
     assert plan.operation == "clarification"
     assert plan.parser == "unavailable_competition_scope"

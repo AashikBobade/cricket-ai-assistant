@@ -287,6 +287,7 @@ def generate_sql(
     error_feedback: str | None = None,
     query_plan: dict[str, Any] | None = None,
 ) -> str:
+    is_tool_plan = bool(query_plan and query_plan.get("execution_mode") == "llm_tool_planner")
     if query_plan is not None:
         from backend.query.compiler import compile_query_plan
         compiled = compile_query_plan(query_plan)
@@ -299,7 +300,7 @@ def generate_sql(
             return compiled
         # A structured plan is authoritative. Do not silently replace an
         # unsupported operation with an unrelated legacy regex template.
-        if query_plan.get("operation") != "custom_sql":
+        if query_plan.get("operation") != "custom_sql" and not is_tool_plan:
             raise ValueError(
                 "The structured query plan could not be compiled: "
                 f"operation={query_plan.get('operation')!r}, metric={query_plan.get('metric')!r}. "
@@ -343,6 +344,11 @@ Never generate SQL to answer greetings, capability questions or standard format-
 
 {CRICKET_SEMANTICS}
 
+For an LLM tool-planner repair, treat the supplied planner SQL and error as the exact failed
+attempt. Repair that query against the live schema. If the structured plan contains a resolved
+player entity, filter on that exact scorecard label (use batter for batting metrics and bowler
+for bowling metrics). Do not replace a failed player filter with the natural-language display name.
+
 {GENERIC_ANALYTICS_GUIDANCE}
 
 DATA SCOPE: {dataset_scope}
@@ -383,6 +389,13 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
     tree = statements[0]
     if not isinstance(tree, (exp.Select, exp.Union, exp.Intersect, exp.Except)):
         raise ValueError("Only read-only SELECT statements are allowed.")
+
+    # DuckDB rejects aggregates in GROUP BY. Catch this before execution so a
+    # repaired planner request gets a precise, portable error rather than a raw
+    # database exception.
+    for group in tree.find_all(exp.Group):
+        if any(isinstance(node, exp.AggFunc) for node in group.walk()):
+            raise ValueError("GROUP BY cannot contain an aggregate expression.")
 
     for function in tree.find_all(exp.Func):
         function_name = (
@@ -456,12 +469,81 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
                 "A match count joined to deliveries must use COUNT(DISTINCT match_id) to avoid row multiplication."
             )
 
+    if question and is_tool_plan:
+        _validate_tool_metric_semantics(tree, question, query_plan or {})
+
     if query_plan:
         _validate_plan_semantics(sql, query_plan)
 
     if tree.args.get("limit") is None:
         tree = tree.limit(settings.sql_max_rows)
     return tree.sql(dialect="duckdb")
+
+
+def _validate_tool_metric_semantics(
+    tree: exp.Expression, question: str, plan: dict[str, Any],
+) -> None:
+    """Reject planner SQL whose metric shape contradicts explicit user intent.
+
+    This is deliberately about field roles (batter/bowler/match), not named
+    questions, competitions, or players. It keeps an otherwise flexible tool
+    planner from returning plausible-looking but wrong cricket aggregates.
+    """
+    intent = re.sub(r"\s+", " ", question.casefold())
+    normalized = re.sub(r"\s+", " ", tree.sql(dialect="duckdb").casefold())
+    columns = {column.name.casefold() for column in tree.find_all(exp.Column)}
+    aggregates = list(tree.find_all(exp.AggFunc))
+    wants_wickets = "wicket" in intent and bool(
+        re.search(r"\b(how many|count|number|total|most|highest|top|taken|took)\b", intent)
+    )
+    wants_runs = "run" in intent and "wicket" not in intent and not re.search(r"\brun[- ]outs?\b", intent) and bool(
+        re.search(r"\b(how many|count|number|total|most|highest|top|scored|score|scorer)\b", intent)
+    )
+    wants_match_count = bool(re.search(r"\b(how many|count|number of|total)\b.*\b(matches|games)\b", intent))
+    ranking = bool(re.search(r"\b(most|highest|top|leading)\b", intent))
+
+    if wants_wickets:
+        has_bowler_wicket_sum = any(
+            aggregate.sql_name().casefold() == "sum"
+            and any(column.name.casefold() == "bowler_wickets" for column in aggregate.find_all(exp.Column))
+            for aggregate in aggregates
+        )
+        if not has_bowler_wicket_sum:
+            raise ValueError("Wicket analysis must aggregate SUM(bowler_wickets).")
+        if ranking and ("bowler" not in normalized or not re.search(r"group by[^;]*\bbowler\b", normalized)):
+            raise ValueError("Wicket rankings must identify and group by bowler.")
+    if wants_runs:
+        has_batter_run_sum = any(
+            aggregate.sql_name().casefold() == "sum"
+            and any(column.name.casefold() == "batter_runs" for column in aggregate.find_all(exp.Column))
+            for aggregate in aggregates
+        )
+        if not has_batter_run_sum:
+            raise ValueError("Batting-run analysis must aggregate SUM(batter_runs).")
+        if ranking and ("batter" not in normalized or not re.search(r"group by[^;]*\bbatter\b", normalized)):
+            raise ValueError("Run rankings must identify and group by batter.")
+    if wants_match_count and "deliveries" in normalized and "count(distinct" not in normalized:
+        raise ValueError("Match counts using delivery rows must use COUNT(DISTINCT match_id).")
+
+    entity = str(plan.get("entity") or "").strip()
+    if plan.get("entity_type") == "player" and entity:
+        if normalize_sql_name(entity) not in normalize_sql_name(normalized):
+            raise ValueError("Planner SQL omitted the resolved player scorecard label.")
+        player_column = "bowler" if wants_wickets else "batter" if wants_runs else None
+        if player_column and player_column not in columns:
+            raise ValueError(f"Player analysis must filter on deliveries.{player_column}.")
+
+
+def _aggregate_result_is_empty(sql: str, rows: list[dict[str, Any]]) -> bool:
+    """Identify NULL-only aggregate output, which is not answer evidence."""
+    if not rows:
+        return False
+    tree = sqlglot.parse_one(sql, read="duckdb")
+    aggregates = list(tree.find_all(exp.AggFunc))
+    if not aggregates:
+        return False
+    values = [value for row in rows for value in row.values()]
+    return bool(values) and all(value is None for value in values)
 
 
 def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
@@ -546,9 +628,7 @@ def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
     if plan.get("season") and normalize_sql_name(str(plan["season"])) not in normalize_sql_name(sql):
         raise ValueError("The requested season is missing from the SQL filter.")
     if competition:
-        comp_key = normalize_sql_name(str(competition))
-        normalized_name_sql = normalize_sql_name(sql)
-        if comp_key not in normalized_name_sql or not re.search(r"\bcompetition\s*(?:ilike|like|=|in\s*\()", normalized):
+        if not sql_enforces_competition(sql, str(competition)):
             raise ValueError("Generated SQL omitted the explicit competition predicate from the query plan.")
     if plan.get("rank", 1) > 1 and operation == "rank_players":
         offset = int(plan["rank"]) - 1
@@ -560,6 +640,23 @@ def normalize_sql_name(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
 
 
+def sql_enforces_competition(sql: str, competition: str) -> bool:
+    """Check a competition predicate or an equivalent registered dataset filter."""
+    normalized = re.sub(r"\s+", " ", sql.casefold())
+    if (
+        normalize_sql_name(competition) in normalize_sql_name(sql)
+        and re.search(r"\bcompetition\s*(?:ilike|like|=|in\s*\()", normalized)
+    ):
+        return True
+    for dataset in db.list_datasets():
+        if not any(str(value).casefold() == competition.casefold() for value in dataset.get("competitions", [])):
+            continue
+        dataset_id = str(dataset.get("dataset_id") or "")
+        if dataset_id and "dataset_id" in normalized and dataset_id.casefold() in normalized:
+            return True
+    return False
+
+
 def run_nl2sql(
     question: str,
     history: list[dict[str, Any]] | None = None,
@@ -569,7 +666,10 @@ def run_nl2sql(
     sql_override: str | None = None,
 ) -> dict[str, Any]:
     request_id = request_id or str(uuid.uuid4())
-    attempts = 1 if sql_override else (2 if settings.sql_retry_once else 1)
+    # A tool-planner query is intentionally executed first as authored, then
+    # receives one model repair with the exact validation/database failure.
+    is_tool_plan = bool(query_plan and query_plan.get("execution_mode") == "llm_tool_planner")
+    attempts = 2 if (is_tool_plan or settings.sql_retry_once) else 1
     sql = sql_override or generate_sql(question, history, dataset_scope, query_plan=query_plan)
     logger.info(
         "SQL_GENERATED\nSQL:\n%s\nrequest_id=%s dataset_scope=%s",
@@ -582,6 +682,8 @@ def run_nl2sql(
             safe_sql = validate_sql(sql, question=question, query_plan=query_plan)
             logger.info("SQL_VALIDATED request_id=%s attempt=%s", request_id, attempt + 1)
             rows, elapsed = dataset_store.execute_query(safe_sql, dataset_scope)
+            if _aggregate_result_is_empty(safe_sql, rows):
+                raise ValueError("The aggregate returned no matching evidence; check resolved entities and filters.")
             logger.info(
                 "SQL_EXECUTED request_id=%s attempt=%s elapsed_s=%s rows=%s\nSQL:\n%s",
                 request_id, attempt + 1, elapsed, len(rows), safe_sql,
@@ -593,6 +695,7 @@ def run_nl2sql(
                 "execution_seconds": elapsed,
                 "dataset_scope": dataset_scope,
                 "query_plan": query_plan,
+                "repair_attempts": attempt,
             }
         except Exception as exc:
             last_error = exc
@@ -602,7 +705,9 @@ def run_nl2sql(
             )
             if attempt + 1 < attempts:
                 sql = generate_sql(
-                    question, history, dataset_scope, error_feedback=str(exc), query_plan=query_plan
+                    question, history, dataset_scope,
+                    error_feedback=f"{exc}\nPrevious SQL (repair it, do not repeat it): {sql}",
+                    query_plan=query_plan,
                 )
                 logger.info("SQL_REGENERATED request_id=%s\nSQL:\n%s", request_id, sql)
 
