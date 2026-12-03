@@ -96,13 +96,14 @@ def _actual_competition(question: str, dataset_scope: str) -> str | None:
     if not has_scope_cue:
         return None
 
-    from backend.entities.resolver import resolve_competition
+    from backend.entities.resolver import resolve_competition_candidates
 
     available: list[str] = []
     for dataset in db.list_datasets():
         if dataset_scope == "all" or dataset.get("dataset_id") == dataset_scope:
             available.extend(str(value) for value in dataset.get("competitions", []) if str(value).strip())
-    return resolve_competition(question, sorted(set(available)))
+    candidates = resolve_competition_candidates(question, sorted(set(available)), dataset_scope=dataset_scope)
+    return candidates[0] if len(candidates) == 1 else None
 
 
 def deterministic_sql(question: str, dataset_scope: str = "all") -> str | None:
@@ -333,9 +334,10 @@ Use only the schema below. Never guess aliases or columns. Use actual competitio
 Resolve every named competition against the imported competition catalogue in the
 structured plan. Use the canonical stored competition value and preserve its exact scope.
 Never reuse a team-alias mapping from a different competition. Follow metric definitions exactly.
+Read exactly one physical table per query. Never use JOIN, EXISTS, IN (SELECT ...), or a
+cross-table subquery. If the request needs multiple source tables, split it into independent
+queries that return dataset_id and match_id for orchestration-level combination.
 Team wins MUST group matches by matches.winner, not by competition.
-Never join matches to deliveries merely to count matches; each delivery join multiplies match rows.
-If a match-level count ever requires a delivery join, use COUNT(DISTINCT matches.match_id).
 Batter career/season runs MUST use SUM(batter_runs) and include wicket deliveries.
 Never filter WHERE is_wicket = FALSE when calculating batter runs.
 For balls faced use SUM(balls_faced), not COUNT(*). For wickets use SUM(bowler_wickets).
@@ -390,6 +392,21 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
     if not isinstance(tree, (exp.Select, exp.Union, exp.Intersect, exp.Except)):
         raise ValueError("Only read-only SELECT statements are allowed.")
 
+    # Analytics SQL stays single-source. A model must not introduce joins or
+    # cross-table subqueries that multiply rows or blur match-level and
+    # delivery-level metrics. When a request spans both sources, orchestration
+    # runs separate validated queries and combines evidence by stable keys.
+    if any(True for _ in tree.find_all(exp.Join)):
+        raise ValueError(
+            "SQL JOIN is not allowed; separate queries and keyed orchestration are required. "
+            "COUNT(DISTINCT match_id) only avoids row multiplication; it does not authorize the join."
+        )
+    if query_plan and query_plan.get("execution_mode") == "llm_tool_planner":
+        if any(True for _ in tree.find_all(exp.Exists)):
+            raise ValueError("Planner SQL may not use EXISTS subqueries; split source queries for orchestration.")
+        if re.search(r"\bIN\s*\(\s*SELECT\b", sql, re.I):
+            raise ValueError("Planner SQL may not use IN subqueries; split source queries for orchestration.")
+
     # DuckDB rejects aggregates in GROUP BY. Catch this before execution so a
     # repaired planner request gets a precise, portable error rather than a raw
     # database exception.
@@ -408,6 +425,7 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
 
     _schema, allowed = schema_context("all")
     cte_names = {cte.alias_or_name.lower() for cte in tree.find_all(exp.CTE)}
+    physical_tables: set[str] = set()
     for table in tree.find_all(exp.Table):
         if not isinstance(table.this, exp.Identifier):
             raise ValueError("Table functions are not allowed.")
@@ -416,6 +434,10 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
         name = table.name.lower()
         if name not in allowed and name not in cte_names:
             raise ValueError(f"Unregistered table: {table.name}")
+        if name not in cte_names:
+            physical_tables.add(name)
+    if len(physical_tables) > 1:
+        raise ValueError("A query may read only one registered source table; split cross-table work into separate queries.")
 
     # These lexical checks protect legacy template/fallback routes.  The tool
     # planner already supplies an explicit SQL action and must be judged by the
@@ -526,12 +548,35 @@ def _validate_tool_metric_semantics(
         raise ValueError("Match counts using delivery rows must use COUNT(DISTINCT match_id).")
 
     entity = str(plan.get("entity") or "").strip()
-    if plan.get("entity_type") == "player" and entity:
-        if normalize_sql_name(entity) not in normalize_sql_name(normalized):
-            raise ValueError("Planner SQL omitted the resolved player scorecard label.")
-        player_column = "bowler" if wants_wickets else "batter" if wants_runs else None
-        if player_column and player_column not in columns:
-            raise ValueError(f"Player analysis must filter on deliveries.{player_column}.")
+    filters = plan.get("filters") or {}
+    person_id = filters.get("player_person_id")
+    if plan.get("entity_type") == "player" and (entity or person_id):
+        if person_id:
+            player_columns = (
+                ["bowler_person_id"] if wants_wickets else
+                ["batter_person_id"] if wants_runs else
+                ["batter_person_id", "bowler_person_id"]
+            )
+            if not any(_has_identity_literal(tree, column, str(person_id)) for column in player_columns):
+                raise ValueError("Planner SQL omitted the resolved stable player identity filter.")
+        else:
+            if normalize_sql_name(entity) not in normalize_sql_name(normalized):
+                raise ValueError("Planner SQL omitted the resolved player scorecard label.")
+            player_column = "bowler" if wants_wickets else "batter" if wants_runs else None
+            if player_column and player_column not in columns:
+                raise ValueError(f"Player analysis must filter on deliveries.{player_column}.")
+
+
+def _has_identity_literal(tree: exp.Expression, column_name: str, person_id: str) -> bool:
+    """Check an equality predicate binds the requested sourced identity ID."""
+    expected = str(person_id).casefold()
+    for comparison in tree.find_all(exp.EQ):
+        left, right = comparison.this, comparison.expression
+        for column, literal in ((left, right), (right, left)):
+            if isinstance(column, exp.Column) and column.name.casefold() == column_name.casefold():
+                if isinstance(literal, exp.Literal) and str(literal.this).casefold() == expected:
+                    return True
+    return False
 
 
 def _aggregate_result_is_empty(sql: str, rows: list[dict[str, Any]]) -> bool:
@@ -553,6 +598,9 @@ def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
     metric = plan.get("metric")
     entity = plan.get("entity")
     competition = plan.get("competition")
+    filters = plan.get("filters") or {}
+    person_id = filters.get("player_person_id")
+    parsed = sqlglot.parse_one(sql, read="duckdb")
 
     if metric == "batter_runs" or operation == "player_runs":
         if "sum(batter_runs)" not in normalized:
@@ -566,24 +614,48 @@ def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
             raise ValueError("Query plan requires SUM(bowler_wickets).")
         if operation == "rank_players" and not re.search(r"group by[^;]*\bbowler\b", normalized):
             raise ValueError("Bowling rankings must group by bowler, not batter.")
+    filters = plan.get("filters") or {}
+    person_id = filters.get("player_person_id")
     if operation == "player_runs" and entity:
-        if "batter" not in normalized or normalize_sql_name(entity) not in normalized:
+        if person_id:
+            valid_player_filter = _has_identity_literal(parsed, "batter_person_id", str(person_id))
+        else:
+            valid_player_filter = "batter" in normalized and normalize_sql_name(entity) in normalized
+        if not valid_player_filter:
             raise ValueError("Generated SQL does not apply the requested batter entity filter.")
     if operation == "player_strike_rate":
         if "sum(batter_runs)" not in normalized or "sum(balls_faced)" not in normalized:
             raise ValueError("Player strike rate must use SUM(batter_runs) and SUM(balls_faced).")
-        if entity and ("batter" not in normalized or normalize_sql_name(entity) not in normalized):
-            raise ValueError("Player strike-rate SQL does not apply the requested batter entity filter.")
+        if entity:
+            valid_player_filter = (
+                _has_identity_literal(parsed, "batter_person_id", str(person_id))
+                if person_id else "batter" in normalized and normalize_sql_name(entity) in normalized
+            )
+            if not valid_player_filter:
+                raise ValueError("Player strike-rate SQL does not apply the requested batter entity filter.")
     if operation == "player_wickets" and entity:
-        if "bowler" not in normalized or normalize_sql_name(entity) not in normalized:
+        valid_player_filter = (
+            _has_identity_literal(parsed, "bowler_person_id", str(person_id))
+            if person_id else "bowler" in normalized and normalize_sql_name(entity) in normalized
+        )
+        if not valid_player_filter:
             raise ValueError("Generated SQL does not apply the requested bowler entity filter.")
     if operation == "player_economy_rate" and entity:
         if "bowler_runs_conceded" not in normalized or "is_legal_delivery" not in normalized:
             raise ValueError("Player economy rate must use bowler runs conceded and legal deliveries.")
-        if "bowler" not in normalized or normalize_sql_name(entity) not in normalized:
+        valid_player_filter = (
+            _has_identity_literal(parsed, "bowler_person_id", str(person_id))
+            if person_id else "bowler" in normalized and normalize_sql_name(entity) in normalized
+        )
+        if not valid_player_filter:
             raise ValueError("Player economy SQL does not apply the requested bowler entity filter.")
     if operation == "player_matches" and entity:
-        if "count(distinct" not in normalized or normalize_sql_name(entity) not in normalized:
+        valid_player_filter = (
+            _has_identity_literal(parsed, "batter_person_id", str(person_id))
+            and _has_identity_literal(parsed, "bowler_person_id", str(person_id))
+            if person_id else normalize_sql_name(entity) in normalized
+        )
+        if "count(distinct" not in normalized or not valid_player_filter:
             raise ValueError("Player match counts must count distinct match appearances for the requested player.")
         if "batter" not in normalized or "bowler" not in normalized:
             raise ValueError("Player match appearances must include batting and bowling appearances.")
@@ -594,7 +666,12 @@ def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
         required = ("batter", "bowler", "batting_team", "bowling_team")
         if any(column not in normalized for column in required):
             raise ValueError("Player-team analysis must include batting and bowling team appearances.")
-        if normalize_sql_name(entity) not in normalized:
+        valid_player_filter = (
+            _has_identity_literal(parsed, "batter_person_id", str(person_id))
+            and _has_identity_literal(parsed, "bowler_person_id", str(person_id))
+            if person_id else normalize_sql_name(entity) in normalized
+        )
+        if not valid_player_filter:
             raise ValueError("Player-team SQL does not filter for the requested player.")
     if operation in {"team_count", "team_list"}:
         if "team1" not in normalized or "team2" not in normalized:

@@ -672,6 +672,15 @@ def _synthesise(
     evidence = {
         "executed_sql": (sql_result or {}).get("sql"),
         "sql_result_rows": (sql_result or {}).get("rows", [])[:20],
+        "executed_queries": [
+            {
+                "name": item.get("name"),
+                "purpose": item.get("purpose"),
+                "sql": item.get("sql"),
+                "rows": (item.get("rows") or [])[:20],
+            }
+            for item in (sql_result or {}).get("query_results", [])[:4]
+        ],
         "dataset_scope": (sql_result or {}).get("dataset_scope"),
         "requested_formats": requested_formats,
         "format_source_counts": format_source_counts,
@@ -693,6 +702,10 @@ For document/rules answers:
 - Never describe a No ball as a valid ball; only valid balls count among the six balls of an over when the evidence establishes that rule.
 - Cite each material claim as [filename, page N, section]. Never invent pages or citations.
 - Keep format-specific evidence separate. Do not substitute evidence from a different format.
+
+When executed_queries contains more than one entry, each entry is an independently validated
+query result. The rows are grouped only by the shared dataset_id and match_id keys; preserve
+those keys and do not infer a relationship that is absent from the returned records.
 
 MODE: {mode}
 ROUTE: {route}
@@ -842,6 +855,92 @@ def _format_competition_distinction(plan: dict[str, Any]) -> str:
     )
 
 
+def _run_planner_query_bundle(
+    plan: dict[str, Any],
+    question: str,
+    history: list[dict[str, Any]],
+    dataset_scope: str,
+    request_id: str,
+) -> dict[str, Any]:
+    """Run independent planner queries and combine records by stable match keys."""
+    queries = plan.get("planner_queries") or []
+    if not isinstance(queries, list) or not 1 <= len(queries) <= 4:
+        raise ValueError("The planner query bundle must contain between one and four queries.")
+
+    keyed: dict[tuple[str, str], dict[str, Any]] = {}
+    query_results: list[dict[str, Any]] = []
+    total_seconds = 0.0
+    names: set[str] = set()
+    for index, item in enumerate(queries, start=1):
+        if not isinstance(item, dict):
+            raise ValueError("A planner query bundle item is malformed.")
+        name = str(item.get("name") or f"query_{index}").strip()[:50]
+        purpose = str(item.get("purpose") or "").strip()
+        sql = str(item.get("sql") or "").strip()
+        if not purpose or not sql or name.casefold() in names:
+            raise ValueError("Each bundled query needs a unique name, purpose, and SELECT statement.")
+        names.add(name.casefold())
+
+        single_plan = dict(plan)
+        single_plan.update({
+            "original_question": purpose,
+            "resolved_question": purpose,
+            "operation": "tool_sql",
+            "metric": None,
+            "planner_sql": sql,
+            "planner_queries": [],
+        })
+        if "from matches" in sql.casefold():
+            single_plan["entity_type"] = None
+            single_plan["entity"] = None
+        result = nl2sql.run_nl2sql(
+            purpose,
+            history=history,
+            dataset_scope=dataset_scope,
+            request_id=f"{request_id}:{name}",
+            query_plan=single_plan,
+            sql_override=sql,
+        )
+        rows = result.get("rows") or []
+        total_seconds += float(result.get("execution_seconds") or 0)
+        query_results.append({
+            "name": name,
+            "purpose": purpose,
+            "sql": result.get("sql"),
+            "rows": rows,
+            "execution_seconds": result.get("execution_seconds"),
+            "repair_attempts": result.get("repair_attempts", 0),
+        })
+        for row in rows:
+            lower_keys = {str(key).casefold(): key for key in row}
+            dataset_key = lower_keys.get("dataset_id")
+            match_key = lower_keys.get("match_id")
+            if dataset_key is None or match_key is None:
+                raise ValueError(
+                    f"Bundled query '{name}' must return dataset_id and match_id for safe merging."
+                )
+            dataset_id, match_id = row.get(dataset_key), row.get(match_key)
+            if dataset_id is None or match_id is None:
+                raise ValueError(f"Bundled query '{name}' returned a null merge key.")
+            key = (str(dataset_id), str(match_id))
+            target = keyed.setdefault(key, {"dataset_id": key[0], "match_id": key[1]})
+            payload = {
+                str(column): value for column, value in row.items()
+                if column not in {dataset_key, match_key}
+            }
+            target.setdefault(name, []).append(payload)
+
+    return {
+        "sql": json.dumps([item["sql"] for item in query_results], ensure_ascii=False),
+        "rows": [keyed[key] for key in sorted(keyed)],
+        "query_results": query_results,
+        "execution_seconds": round(total_seconds, 3),
+        "dataset_scope": dataset_scope,
+        "query_plan": plan,
+        "repair_attempts": sum(int(item.get("repair_attempts") or 0) for item in query_results),
+    }
+
+
 def _run_chat_impl(
     question: str,
     mode: str = "quick",
@@ -882,7 +981,7 @@ def _run_chat_impl(
             logger.info("CLARIFICATION_VALUE_RESOLVED original=%r rewritten=%r", question, planning_question)
 
     from backend.entities.resolver import extract_player_from_question
-    player_hint = extract_player_from_question(planning_question)
+    player_hint = extract_player_from_question(planning_question, resolved_scope)
     if player_hint and player_hint.get("matched_text") and player_hint.get("canonical_name"):
         planning_question = re.sub(
             re.escape(str(player_hint["matched_text"])),
@@ -1029,18 +1128,24 @@ def _run_chat_impl(
     if not plan_obj.clarification and route in {"sql", "hybrid"}:
         sql_started = time.perf_counter()
         try:
-            sql_result = nl2sql.run_nl2sql(
-                resolved_question,
-                history=history,
-                dataset_scope=resolved_scope,
-                request_id=request_id,
-                query_plan=plan,
-                sql_override=plan.get("planner_sql"),
-            )
+            if plan.get("planner_queries"):
+                sql_result = _run_planner_query_bundle(
+                    plan, resolved_question, history, resolved_scope, request_id
+                )
+            else:
+                sql_result = nl2sql.run_nl2sql(
+                    resolved_question,
+                    history=history,
+                    dataset_scope=resolved_scope,
+                    request_id=request_id,
+                    query_plan=plan,
+                    sql_override=plan.get("planner_sql"),
+                )
             log_event(
                 logger, "SQL_STAGE_COMPLETE", request_id=request_id, success=True,
                 operation=plan.get("operation"), competition=plan.get("competition"),
                 rows=len(sql_result.get("rows", [])), elapsed_ms=round((time.perf_counter() - sql_started) * 1000, 2),
+                query_count=len(sql_result.get("query_results") or [sql_result]),
                 sql_preview=str(sql_result.get("sql") or "")[:1600],
                 result_preview=(sql_result.get("rows") or [])[:12],
             )

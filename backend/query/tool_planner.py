@@ -95,7 +95,7 @@ def build_tool_plan(
 
     tools = []
     if has_tables:
-        tools.append("sql: emit exactly one read-only DuckDB SELECT using only the supplied schema")
+        tools.append("sql: emit one read-only SELECT, or up to four independent read-only SELECTs for a multi-source request")
     if has_documents:
         tools.append("rag: emit a focused retrieval_query for the indexed documents")
     tools.extend([
@@ -110,7 +110,7 @@ def build_tool_plan(
 Choose exactly one tool action from: {', '.join(tools)}.
 
 Return one JSON object only with this schema:
-{{"action":"sql|rag|clarify|general","sql":"SELECT ... or null","retrieval_query":"text or null","clarification":"text or null","reason":"short evidence-grounded reason","uses_context":true|false}}
+{{"action":"sql|rag|clarify|general","sql":"SELECT ... or null","sql_queries":[{{"name":"short label","purpose":"small analytical subquestion","sql":"SELECT dataset_id, match_id, ..."}}],"retrieval_query":"text or null","clarification":"text or null","reason":"short evidence-grounded reason","uses_context":true|false}}
 
 Rules:
 - For an analytical question, prefer sql. Generate SQL from the live schema, not from assumed cricket knowledge.
@@ -121,7 +121,14 @@ Rules:
 - Do not ask for a season merely because the dataset spans multiple seasons when an all-record
   aggregate answers the question. Ask only when the requested scope or identity is ambiguous.
 - SQL must be one SELECT/CTE statement only; no markdown, comments, DDL/DML, filesystem/network functions, or external tables.
+- For a request that needs both matches and deliveries, return separate SQL queries in sql_queries;
+  every query must use just one physical source table, return dataset_id and match_id, and be
+  mergeable on both keys. Use at most four queries. Never use JOIN, EXISTS, IN (SELECT ...), or
+  cross-table subqueries. Do not return sql and sql_queries together.
 - When a requested field is absent from the schema, use clarify and explain the data limitation.
+- Player and competition mentions are resolved against imported source names with parameterized
+  SQL LIKE searches before planning. Use the supplied resolved label/person_id or exact canonical
+  competition value; never turn a broad partial-name match directly into an aggregate filter.
 - For a head-to-head query, treat either team order as the same pairing.  If more than one
   match remains after the supplied filters and the user did not identify a fixture/date/stage,
   use clarify rather than silently choosing one.
@@ -170,7 +177,7 @@ LATEST QUESTION:
             temperature=0.0,
             think=False,
             timeout_seconds=settings.llm_tool_planner_timeout_seconds,
-            num_predict=320,
+            num_predict=480,
         )
         payload = json.loads(str(raw).strip())
     except Exception:
@@ -183,14 +190,37 @@ LATEST QUESTION:
     action = str(payload["action"]).lower()
     reason = str(payload.get("reason") or "").strip()[:500] or None
     uses_context = bool(history) and _as_bool(payload.get("uses_context"))
-    from backend.entities.resolver import resolve_competitions
+    from backend.entities.resolver import resolve_competition_candidates, resolve_competitions
     available_competitions = sorted({
         str(competition)
         for dataset in db.list_datasets()
         if dataset_scope == "all" or dataset.get("dataset_id") == dataset_scope
         for competition in dataset.get("competitions", [])
     })
-    mentioned_competitions = resolve_competitions(question, available_competitions)
+    mentioned_competitions = resolve_competition_candidates(
+        question, available_competitions, dataset_scope=dataset_scope
+    )
+    exact_competitions = resolve_competitions(question, available_competitions)
+    has_competition_cue = bool(re.search(
+        r"\b(?:in|for|during|competition|tournament|league|cup|series)\b", question, re.I
+    ))
+    if len(mentioned_competitions) > 1 and not exact_competitions and has_competition_cue:
+        listed = ", ".join(f"**{name}**" for name in mentioned_competitions[:8])
+        return QueryPlan(
+            original_question=question,
+            resolved_question=question,
+            route="general",
+            operation="clarification",
+            clarification=(
+                "I found several imported competition names matching that reference: "
+                f"{listed}. Which competition should I use?"
+            ),
+            confidence=1.0,
+            parser="competition_like_resolution",
+            filters={"competition_candidates": mentioned_competitions},
+            execution_mode="identity_resolution",
+            tool_action="clarify",
+        )
     common = {
         "original_question": question,
         "resolved_question": question,
@@ -203,8 +233,24 @@ LATEST QUESTION:
         "competition": mentioned_competitions[0] if len(mentioned_competitions) == 1 else None,
     }
     if action == "sql":
-        sql = _clean_sql(payload.get("sql"))
-        if not sql:
+        raw_queries = payload.get("sql_queries")
+        planner_queries: list[dict[str, str]] = []
+        if isinstance(raw_queries, list):
+            if payload.get("sql") or not 1 <= len(raw_queries) <= 4:
+                return None
+            for index, item in enumerate(raw_queries, start=1):
+                if not isinstance(item, dict):
+                    return None
+                sql_item = _clean_sql(item.get("sql"))
+                purpose = str(item.get("purpose") or "").strip()[:300]
+                name = str(item.get("name") or f"query_{index}").strip()[:50]
+                if not sql_item or not purpose:
+                    return None
+                planner_queries.append({"name": name, "purpose": purpose, "sql": sql_item})
+            sql = None
+        else:
+            sql = _clean_sql(payload.get("sql"))
+        if not sql and not planner_queries:
             return None
         entity = str(player_hint.get("canonical_name") or "").strip() if player_hint else None
         entity_filters = {"entity_resolution": player_hint.get("matched_by")} if player_hint else {}
@@ -215,7 +261,9 @@ LATEST QUESTION:
             entity_type="player" if entity else None,
             entity=entity or None,
             filters=entity_filters,
-            planner_sql=sql, **common,
+            planner_sql=sql,
+            planner_queries=planner_queries,
+            **common,
         )
     if action == "rag":
         retrieval_query = str(payload.get("retrieval_query") or question).strip()

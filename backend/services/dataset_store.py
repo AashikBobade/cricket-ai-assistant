@@ -434,6 +434,35 @@ def team_catalog(competition: str | None = None, dataset_scope: str = "all") -> 
         con.close()
 
 
+def competition_catalog_like(terms: list[str], dataset_scope: str = "all") -> list[str]:
+    """Find imported competition labels with prepared SQL ILIKE predicates."""
+    terms = [str(term).strip() for term in terms if str(term).strip()]
+    if not terms or not settings.cricket_db.exists():
+        return []
+    con = duckdb.connect(str(settings.cricket_db), read_only=True)
+    try:
+        tables = {str(row[0]).casefold() for row in con.execute("SHOW TABLES").fetchall()}
+        if "matches_all" not in tables:
+            return []
+        predicates = ["competition ILIKE ?" for _ in terms]
+        params: list[Any] = []
+        for term in terms:
+            escaped_term = term.replace("%", "\\%").replace("_", "\\_")
+            params.append(f"%{escaped_term}%")
+        scope_clause = ""
+        if dataset_scope != "all":
+            scope_clause = " AND dataset_id = ?"
+            params.append(dataset_scope)
+        rows = con.execute(
+            "SELECT DISTINCT competition FROM matches_all WHERE competition IS NOT NULL AND ("
+            + " OR ".join(predicates) + ")" + scope_clause + " ORDER BY competition",
+            params,
+        ).fetchall()
+        return [str(row[0]).strip() for row in rows if row and row[0] and str(row[0]).strip()]
+    finally:
+        con.close()
+
+
 def player_catalog(limit: int = 200, dataset_scope: str = "all") -> list[dict[str, Any]]:
     """Return a data-derived inventory of recently active players.
 

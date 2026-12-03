@@ -16,6 +16,11 @@ Recommended staged imports after at least 15–20 GB of free storage is availabl
 2. Men's and women's international ODI, T20I and Test snapshots plus ICC events.
 3. BBL, PSL, CPL and ILT20.
 
+Cricsheet player identity is maintained separately from performance statistics.
+See [Player identity and query execution](PLAYER_IDENTITY_AND_SQL.md) for the
+versioned People Register import, archived-snapshot backfill, and join-free SQL
+rules.
+
 ## Reference documents
 
 Index the official MCC Laws and applicable ICC Test, ODI and T20 playing

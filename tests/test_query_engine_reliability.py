@@ -231,3 +231,49 @@ def test_quick_rag_synthesises_from_cited_evidence(monkeypatch):
     assert result["provenance"]["answer_source"] == "retrieved_document_evidence_llm_synthesis"
     assert "The retrieved rule is stated in this passage" in result["answer"]
     assert "[rules.pdf, page 7, Example rule]" in result["answer"]
+
+
+def test_planner_query_bundle_merges_by_dataset_and_match_ids(monkeypatch):
+    from backend.agents import graph
+
+    results = [
+        {
+            "sql": "SELECT dataset_id, match_id, winner FROM matches",
+            "rows": [{"dataset_id": "d1", "match_id": "m1", "winner": "Team A"}],
+            "execution_seconds": 0.01,
+            "repair_attempts": 0,
+        },
+        {
+            "sql": "SELECT dataset_id, match_id, SUM(batter_runs) AS runs FROM deliveries GROUP BY dataset_id, match_id",
+            "rows": [{"dataset_id": "d1", "match_id": "m1", "runs": 42}],
+            "execution_seconds": 0.02,
+            "repair_attempts": 0,
+        },
+    ]
+    calls = []
+
+    def fake_run(question, **kwargs):
+        calls.append((question, kwargs["sql_override"]))
+        return results[len(calls) - 1]
+
+    monkeypatch.setattr(graph.nl2sql, "run_nl2sql", fake_run)
+    merged = graph._run_planner_query_bundle(
+        {
+            "execution_mode": "llm_tool_planner",
+            "planner_queries": [
+                {"name": "match", "purpose": "Get the match result", "sql": "SELECT ..."},
+                {"name": "batting", "purpose": "Get batting runs by match", "sql": "SELECT ..."},
+            ],
+        },
+        "Show results and batting runs",
+        [],
+        "all",
+        "request-1",
+    )
+
+    assert len(calls) == 2
+    assert merged["rows"] == [{
+        "dataset_id": "d1", "match_id": "m1",
+        "match": [{"winner": "Team A"}], "batting": [{"runs": 42}],
+    }]
+    assert len(merged["query_results"]) == 2

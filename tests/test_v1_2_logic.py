@@ -68,7 +68,12 @@ def test_cricsheet_parser_preserves_multiple_dismissals(tmp_path):
             "teams": ["Team A", "Team B"],
             "dates": ["2025-01-01"],
             "event": {"name": "Test League", "match_number": 45, "stage": "Final"},
+            "registry": {"people": {
+                "Batter A": "person-a", "Bowler B": "person-b", "Batter C": "person-c",
+            }},
             "season": "2025",
+            "match_type": "T20",
+            "gender": "male",
             "outcome": {"winner": "Team A"},
         },
         "innings": [{
@@ -98,6 +103,11 @@ def test_cricsheet_parser_preserves_multiple_dismissals(tmp_path):
     row = deliveries.iloc[0]
     assert row["wicket_count"] == 2
     assert row["bowler_wickets"] == 1
+    assert row["batter_person_id"] == "person-a"
+    assert row["bowler_person_id"] == "person-b"
+    assert row["player_out_person_id"] == "person-c"
+    assert row["match_type"] == "T20"
+    assert row["gender"] == "male"
     assert json.loads(row["wickets_json"])[0]["kind"] == "run out"
     match_row = matches.iloc[0]
     assert match_row["event_match_number"] == "45"

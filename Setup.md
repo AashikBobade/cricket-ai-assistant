@@ -54,6 +54,16 @@ Keep this terminal open.
 
 **Open the chatbot:** http://localhost:8501
 
+## 6. Stop the chatbot
+
+1. Press **Ctrl + C** in the frontend terminal.
+2. Press **Ctrl + C** in the backend terminal.
+3. Stop Qdrant from any terminal:
+
+```bash
+cd ~/Downloads/cricket-ai-assistant && docker compose stop
+```
+
 ---
 
 ## 2. Quick health checks
@@ -220,16 +230,6 @@ top -o cpu
 ```
 
 ---
-
-## 4. Stop the chatbot
-
-1. Press **Ctrl + C** in the frontend terminal.
-2. Press **Ctrl + C** in the backend terminal.
-3. Stop Qdrant from any terminal:
-
-```bash
-cd ~/Downloads/cricket-ai-assistant && docker compose stop
-```
 
 Docker Desktop and Ollama can remain open in the background. You do not need to stop them every day.
 

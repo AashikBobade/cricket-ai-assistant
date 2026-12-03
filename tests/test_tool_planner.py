@@ -43,6 +43,37 @@ def test_tool_planner_emits_a_validated_head_to_head_sql_action(monkeypatch):
     assert "SELECT" in safe.upper()
 
 
+def test_tool_planner_accepts_join_free_keyed_query_bundle(monkeypatch):
+    from backend.query.tool_planner import build_tool_plan
+    import backend.query.tool_planner as tool_planner
+
+    monkeypatch.setattr(
+        tool_planner,
+        "chat",
+        lambda *args, **kwargs: json.dumps({
+            "action": "sql",
+            "sql": None,
+            "sql_queries": [
+                {"name": "matches", "purpose": "Match-level results", "sql": "SELECT dataset_id, match_id FROM matches"},
+                {"name": "deliveries", "purpose": "Delivery-level runs", "sql": "SELECT dataset_id, match_id FROM deliveries"},
+            ],
+            "reason": "The request needs both match and delivery evidence.",
+            "uses_context": False,
+        }),
+    )
+    monkeypatch.setattr(tool_planner.dataset_store, "schema_context", lambda scope: "matches; deliveries")
+    monkeypatch.setattr(tool_planner.db, "list_documents", lambda workspace: [])
+
+    plan = build_tool_plan(
+        "Combine match results with delivery runs by match",
+        history=[], dataset_scope="all", has_tables=True, has_documents=False,
+    )
+
+    assert plan is not None and len(plan.planner_queries) == 2
+    assert plan.planner_sql is None
+    assert all("dataset_id" in item["sql"] and "match_id" in item["sql"] for item in plan.planner_queries)
+
+
 def test_tool_planner_uses_clarification_for_ambiguous_context(monkeypatch):
     from backend.query.tool_planner import build_tool_plan
     import backend.query.tool_planner as tool_planner
@@ -143,6 +174,145 @@ def test_tool_sql_accepts_qualified_bowler_aggregate():
     )
 
     assert "SUM(d.bowler_wickets)" in safe
+
+
+def test_tool_sql_uses_stable_player_id_without_requiring_display_label():
+    from backend.services.nl2sql import validate_sql
+
+    safe = validate_sql(
+        "SELECT SUM(batter_runs) AS total_runs FROM deliveries "
+        "WHERE batter_person_id = 'person-123'",
+        question="How many runs has the player scored?",
+        query_plan={
+            "execution_mode": "llm_tool_planner",
+            "entity_type": "player",
+            "entity": "Example Player",
+            "filters": {"player_person_id": "person-123"},
+        },
+    )
+    assert "batter_person_id = 'person-123'" in safe
+
+
+def test_tool_sql_rejects_joins_even_when_match_count_is_distinct():
+    import pytest
+    from backend.services.nl2sql import validate_sql
+
+    with pytest.raises(ValueError, match="SQL JOIN is not allowed"):
+        validate_sql(
+            "SELECT COUNT(DISTINCT m.match_id) AS matches FROM matches m "
+            "JOIN deliveries d ON d.match_id = m.match_id",
+            query_plan={"execution_mode": "llm_tool_planner"},
+        )
+
+
+def test_tool_sql_rejects_nested_source_subqueries():
+    import pytest
+    from backend.services.nl2sql import validate_sql
+
+    with pytest.raises(ValueError, match="EXISTS subqueries"):
+        validate_sql(
+            "SELECT match_id FROM matches WHERE EXISTS "
+            "(SELECT 1 FROM deliveries WHERE deliveries.match_id = matches.match_id)",
+            query_plan={"execution_mode": "llm_tool_planner"},
+        )
+
+
+def test_competition_like_resolution_returns_all_partial_candidates():
+    from backend.entities.resolver import resolve_competition_candidates
+
+    candidates = resolve_competition_candidates(
+        "How many matches in Premier?",
+        ["Indian Premier League", "Premier Cricket Series", "Big Bash League"],
+    )
+    assert candidates == ["Indian Premier League", "Premier Cricket Series"]
+
+
+def test_competition_catalogue_search_uses_parameterized_ilike(tmp_path, monkeypatch):
+    import duckdb
+    from backend import config
+    from backend.entities.resolver import resolve_competition_candidates
+
+    data_dir = tmp_path / "data"
+    db_path = data_dir / "cricket" / "cricket_catalog.duckdb"
+    db_path.parent.mkdir(parents=True)
+    con = duckdb.connect(str(db_path))
+    con.execute("CREATE TABLE matches_all (dataset_id VARCHAR, competition VARCHAR)")
+    con.execute("INSERT INTO matches_all VALUES ('one','Indian Premier League'), ('two','Big Bash League')")
+    con.close()
+    monkeypatch.setattr(config.settings, "data_dir", data_dir)
+
+    result = resolve_competition_candidates("How many matches in Premier?", dataset_scope="all")
+    assert result == ["Indian Premier League"]
+
+
+def test_delivery_name_like_resolution_returns_ambiguity_candidates(tmp_path, monkeypatch):
+    import duckdb
+    from backend import config
+    from backend.entities.resolver import resolve_player_from_deliveries
+
+    data_dir = tmp_path / "data"
+    db_path = data_dir / "cricket" / "cricket_catalog.duckdb"
+    db_path.parent.mkdir(parents=True)
+    con = duckdb.connect(str(db_path))
+    con.execute(
+        "CREATE TABLE deliveries_all (dataset_id VARCHAR, match_id VARCHAR, match_date VARCHAR, "
+        "batter VARCHAR, batter_person_id VARCHAR, bowler VARCHAR, bowler_person_id VARCHAR)"
+    )
+    con.execute(
+        "INSERT INTO deliveries_all VALUES "
+        "('one','1','2024-01-01','R Example','person-r','Other','person-o'), "
+        "('one','2','2024-01-02','A Example','person-a','Other','person-o')"
+    )
+    con.close()
+    monkeypatch.setattr(config.settings, "data_dir", data_dir)
+
+    result = resolve_player_from_deliveries("How many runs did Example score?", "all")
+    assert result is not None and result["ambiguous"] is True
+    assert {item["canonical_name"] for item in result["candidates"]} == {"R Example", "A Example"}
+
+
+def test_sourced_register_resolves_aliases_to_imported_person_ids(tmp_path, monkeypatch):
+    import csv
+    import duckdb
+    from backend import config
+    from backend.entities.identity_registry import import_people_registry, resolve_player_from_registry
+
+    data_dir = tmp_path / "data"
+    db_path = data_dir / "cricket" / "cricket_catalog.duckdb"
+    db_path.parent.mkdir(parents=True)
+    con = duckdb.connect(str(db_path))
+    con.execute(
+        "CREATE TABLE deliveries_all (dataset_id VARCHAR, match_id VARCHAR, match_date VARCHAR, "
+        "batter VARCHAR, batter_person_id VARCHAR, bowler VARCHAR, bowler_person_id VARCHAR, "
+        "non_striker VARCHAR, non_striker_person_id VARCHAR, player_out VARCHAR, player_out_person_id VARCHAR)"
+    )
+    con.execute(
+        "INSERT INTO deliveries_all VALUES "
+        "('d','m1','2020-01-01','J Smith','person-j','Bowler','person-b','N S','person-n',NULL,NULL), "
+        "('d','m2','2020-01-02','A Smith','person-a','Bowler','person-b','N S','person-n',NULL,NULL)"
+    )
+    con.close()
+    people = tmp_path / "people.csv"
+    names = tmp_path / "names.csv"
+    people.write_text(
+        "identifier,name,unique_name\nperson-j,John Smith,John Smith\n"
+        "person-a,Alex Smith,Alex Smith\n",
+        encoding="utf-8",
+    )
+    names.write_text(
+        "identifier,name\nperson-j,Smith\nperson-a,Smith\nperson-j,Johnny Smith\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(config.settings, "data_dir", data_dir)
+    imported = import_people_registry(people, names, retrieved_at="2026-12-03T00:00:00Z")
+
+    ambiguous = resolve_player_from_registry("How many runs has Smith scored?", "all")
+    unique = resolve_player_from_registry("How many runs has Johnny Smith scored?", "all")
+    assert imported["people_count"] == 2
+    assert ambiguous is not None and ambiguous["ambiguous"] is True
+    assert {row["person_id"] for row in ambiguous["candidates"]} == {"person-j", "person-a"}
+    assert unique is not None and unique["person_id"] == "person-j"
+    assert unique["canonical_name"] == "J Smith"
 
 
 def test_player_name_resolution_exposes_matched_alias_for_scorecard_rewrite():

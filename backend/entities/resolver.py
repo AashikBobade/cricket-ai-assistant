@@ -310,6 +310,74 @@ def resolve_competition(text: str, available: list[str] | None = None) -> str | 
     return matches[0] if matches else None
 
 
+def resolve_competition_candidates(
+    text: str, available: list[str] | None = None, *, dataset_scope: str | None = None,
+) -> list[str]:
+    """Resolve exact competition mentions first, then data-derived LIKE fragments.
+
+    The fallback mirrors ``ILIKE '%term%'`` over the imported competition names.
+    It deliberately returns every plausible match so callers can clarify instead
+    of silently choosing between similarly named competitions.
+    """
+    exact = resolve_competitions(text, available)
+    if exact:
+        return exact
+    if available is None:
+        competition_alias_index()  # populate from the live dataset catalogue
+        available = sorted({
+            value for targets in competition_alias_index().values() for value in targets
+        })
+    normalized = normalize_key(text)
+    stop = {
+        "a", "all", "and", "are", "competition", "cricket", "for", "from", "in",
+        "is", "league", "many", "matches", "of", "the", "to", "tournament", "what",
+        "which", "who", "series", "cup", "count", "total", "games",
+    }
+    tokens = [token for token in normalized.split() if token not in stop and len(token) >= 3]
+    if not tokens:
+        return []
+    scope_terms: list[str] = []
+    scope_match = list(re.finditer(r"\b(?:in|during|of)\b", normalized))
+    if scope_match:
+        tail = normalized[scope_match[-1].end():].strip().split()
+        scope_terms = [
+            token for token in tail
+            if token not in stop and len(token) >= 3 and not re.fullmatch(r"(?:19|20)\d{2}", token)
+        ]
+    if dataset_scope is not None:
+        try:
+            from backend.services.dataset_store import competition_catalog_like
+            sql_matches = competition_catalog_like(tokens, dataset_scope)
+            if sql_matches:
+                if scope_terms:
+                    sql_matches = [
+                        name for name in sql_matches
+                        if all(term in normalize_key(name).split() for term in scope_terms)
+                    ]
+                if sql_matches:
+                    return sql_matches
+        except Exception:
+            pass
+    matches = {
+        str(name) for name in available or []
+        if any(token in normalize_key(str(name)) for token in tokens)
+    }
+    if scope_terms:
+        matches = {
+            name for name in matches
+            if all(term in normalize_key(name).split() for term in scope_terms)
+        }
+    elif len(tokens) > 1:
+        # Do not map a longer, unregistered competition name to a familiar
+        # league merely because one common word overlaps (e.g. "Never Imported
+        # Premier League" should not collapse to "Indian Premier League").
+        matches = {
+            name for name in matches
+            if all(token in normalize_key(name).split() for token in tokens)
+        }
+    return sorted(matches, key=str.casefold)
+
+
 def player_identity_record(canonical_scorecard_name: str) -> dict[str, Any] | None:
     """Return curated identity metadata for a scorecard label, if available.
 
@@ -336,12 +404,130 @@ def dynamic_player_names() -> list[str]:
     return [str(item.get("player")) for item in catalog if item.get("player")]
 
 
-def resolve_player(text: str, *, allow_fuzzy: bool = True) -> dict[str, Any] | None:
+_PLAYER_QUERY_STOP_WORDS = {
+    "a", "an", "and", "are", "batter", "bowler", "by", "did", "does", "for",
+    "from", "has", "have", "he", "her", "him", "how", "in", "is", "many",
+    "most", "of", "on", "player", "runs", "run", "score", "scored", "the",
+    "their", "to", "took", "what", "when", "which", "who", "wicket", "wickets",
+}
+
+
+def _player_query_phrases(text: str) -> list[str]:
+    tokens = normalize_key(text).split()
+    phrases: list[str] = []
+    for width in range(min(5, len(tokens)), 0, -1):
+        for start in range(len(tokens) - width + 1):
+            phrase_tokens = tokens[start:start + width]
+            if any(token not in _PLAYER_QUERY_STOP_WORDS for token in phrase_tokens):
+                phrase = " ".join(phrase_tokens)
+                if len(phrase.replace(" ", "")) >= 3:
+                    phrases.append(phrase)
+    return list(dict.fromkeys(phrases))
+
+
+def resolve_player_from_deliveries(text: str, dataset_scope: str = "all") -> dict[str, Any] | None:
+    """Search all imported scorecard labels with parameterized SQL LIKE matching.
+
+    This removes the recent-player top-N cache from the resolution path. A
+    first-name, surname, or partial spelling can find labels anywhere in the
+    selected snapshots. Multiple matches are returned as ambiguity candidates.
+    """
+    from backend.config import settings
+    import duckdb
+
+    if not settings.cricket_db.exists():
+        return None
+    con = duckdb.connect(str(settings.cricket_db), read_only=True)
+    try:
+        tables = {str(row[0]).casefold() for row in con.execute("SHOW TABLES").fetchall()}
+        if "deliveries_all" not in tables:
+            return None
+        columns = {str(row[0]).casefold() for row in con.execute("DESCRIBE deliveries_all").fetchall()}
+        scope = " AND dataset_id = ?" if dataset_scope != "all" else ""
+        scope_args: list[Any] = [dataset_scope] if dataset_scope != "all" else []
+        player_fields = [
+            ("batter", "batter_person_id"),
+            ("bowler", "bowler_person_id"),
+        ]
+        available = [(label, person_id if person_id in columns else None)
+                     for label, person_id in player_fields if label in columns]
+        if not available:
+            return None
+        branches = []
+        for label, person_id in available:
+            person_expr = person_id if person_id else "NULL::VARCHAR"
+            branches.append(
+                f"SELECT {label} AS player, {person_expr} AS person_id, dataset_id, match_id, match_date "
+                f"FROM deliveries_all WHERE {label} IS NOT NULL{scope} AND {label} ILIKE ?"
+            )
+        for phrase in _player_query_phrases(text):
+            escaped_phrase = phrase.replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped_phrase}%"
+            rows = con.execute(
+                "WITH candidates AS (" + " UNION ALL ".join(branches) + ") "
+                "SELECT player, person_id, COUNT(DISTINCT CAST(dataset_id AS VARCHAR) || ':' || "
+                "CAST(match_id AS VARCHAR)) AS appearances, MAX(CAST(match_date AS VARCHAR)) AS last_seen "
+                "FROM candidates GROUP BY player, person_id ORDER BY appearances DESC, player LIMIT 100",
+                [*sum((scope_args + [pattern] for _ in available), [] )],
+            ).fetchall()
+            if not rows:
+                continue
+            # A full, explicitly present scorecard label beats a broader surname
+            # fragment, but never collapse distinct imported labels into one.
+            exact_mentions = [row for row in rows if normalize_key(str(row[0])) == normalize_key(phrase)]
+            if exact_mentions:
+                rows = exact_mentions
+            by_identity: dict[str, dict[str, Any]] = {}
+            for label, person_id, appearances, last_seen in rows:
+                key = str(person_id) if person_id else f"label:{normalize_key(str(label))}"
+                item = by_identity.setdefault(key, {
+                    "person_id": str(person_id) if person_id else None,
+                    "canonical_name": str(label),
+                    "scorecard_labels": [],
+                    "appearances": 0,
+                    "last_seen": last_seen,
+                    "matched_aliases": [],
+                })
+                if str(label) not in item["scorecard_labels"]:
+                    item["scorecard_labels"].append(str(label))
+                item["appearances"] += int(appearances or 0)
+                item["last_seen"] = max(str(item.get("last_seen") or ""), str(last_seen or "")) or None
+            candidates = sorted(by_identity.values(), key=lambda item: (-item["appearances"], item["canonical_name"].casefold()))
+            if len(candidates) > 1:
+                return {
+                    "ambiguous": True,
+                    "matched_text": phrase,
+                    "candidates": candidates,
+                    "matched_by": "delivery_label_like_search",
+                }
+            candidate = candidates[0]
+            return {
+                "canonical_name": candidate["canonical_name"],
+                "person_id": candidate["person_id"],
+                "scorecard_labels": candidate["scorecard_labels"],
+                "matched_text": phrase,
+                "matched_by": "delivery_label_like_search",
+                "confidence": 1.0,
+                "provenance": {
+                    "source": "imported_cricsheet_deliveries",
+                    "appearances": candidate["appearances"],
+                    "last_seen": candidate["last_seen"],
+                    "dataset_scope": dataset_scope,
+                },
+            }
+        return None
+    finally:
+        con.close()
+
+
+def resolve_player(
+    text: str, *, allow_fuzzy: bool = True, dataset_scope: str = "all",
+) -> dict[str, Any] | None:
     """Resolve a player alias to the Cricsheet label; never infer a statistic or team."""
     try:
         from backend.entities.identity_registry import resolve_player_from_registry
-        registry_match = resolve_player_from_registry(text)
-        if registry_match and not registry_match.get("ambiguous"):
+        registry_match = resolve_player_from_registry(text, dataset_scope)
+        if registry_match:
             return registry_match
     except Exception:
         pass
@@ -349,6 +535,13 @@ def resolve_player(text: str, *, allow_fuzzy: bool = True) -> dict[str, Any] | N
     alias = extract_alias(text, "players")
     if alias:
         return {"canonical_name": alias, "matched_by": "alias", "confidence": 1.0}
+
+    try:
+        data_match = resolve_player_from_deliveries(text, dataset_scope)
+        if data_match:
+            return data_match
+    except Exception:
+        pass
 
     names = dynamic_player_names()
     normalized = normalize_key(text)
@@ -374,13 +567,15 @@ def resolve_player(text: str, *, allow_fuzzy: bool = True) -> dict[str, Any] | N
     return None
 
 
-def extract_player_from_question(question: str) -> dict[str, Any] | None:
+def extract_player_from_question(
+    question: str, dataset_scope: str = "all",
+) -> dict[str, Any] | None:
     # The imported Cricsheet People Register is the primary identity source. It
     # is searched before the small recent-player cache so historical players are
     # discoverable without adding player-specific rules to this module.
     try:
         from backend.entities.identity_registry import resolve_player_from_registry
-        registry_match = resolve_player_from_registry(question)
+        registry_match = resolve_player_from_registry(question, dataset_scope)
         if registry_match:
             return registry_match
     except Exception:
@@ -388,6 +583,9 @@ def extract_player_from_question(question: str) -> dict[str, Any] | None:
         # a user has not imported a local People Register snapshot yet.
         pass
 
+    # Exact, user-supplied curated aliases take precedence over a broad surname
+    # fragment (for example, a full name can distinguish players who share a
+    # surname in the imported scorecard labels).
     alias = extract_alias(question, "players")
     if alias:
         section = load_aliases().get("players", {})
@@ -404,6 +602,14 @@ def extract_player_from_question(question: str) -> dict[str, Any] | None:
             "matched_text": str(matched[0]) if matched else alias,
             "confidence": 1.0,
         }
+
+    try:
+        data_match = resolve_player_from_deliveries(question, dataset_scope)
+        if data_match:
+            return data_match
+    except Exception:
+        pass
+
     names = dynamic_player_names()
     normalized_question = f" {normalize_key(question)} "
     matches = [name for name in names if f" {normalize_key(name)} " in normalized_question]

@@ -5,7 +5,7 @@ Cricket AI discovers competitions and teams from the imported DuckDB dataset reg
 ## How discovery works
 
 - `db.list_datasets()` provides the competitions recorded for each imported dataset.
-- `resolve_competitions()` resolves explicit competition names and unambiguous initials against that live inventory. A newly imported competition becomes available without a code change.
+- `resolve_competitions()` resolves explicit competition names and unambiguous initials against that live inventory. `resolve_competition_candidates()` also uses data-derived name fragments and returns every plausible match for clarification. A newly imported competition becomes available without a code change.
 - `dataset_store.team_catalog()` reads team labels from `matches_all` and can scope the result to a competition and selected dataset.
 - `resolve_team()` first checks optional competition-specific alias metadata, then matches exact normalized source labels from the live catalogue. It does not guess unknown short names.
 - Team-history aliases live under `team_aliases_by_competition` in `backend/resources/cricket_aliases.json`. An absent mapping means source labels are retained unchanged. Do not add generic global aliases for team names that may collide between competitions.

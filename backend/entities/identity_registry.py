@@ -207,6 +207,18 @@ def _phrases(question: str) -> list[str]:
     return list(dict.fromkeys(phrases))
 
 
+def _token_phrase_contains(container: str, candidate: str) -> bool:
+    container_tokens = normalize_key(container).split()
+    candidate_tokens = normalize_key(candidate).split()
+    if not candidate_tokens or len(candidate_tokens) > len(container_tokens):
+        return False
+    width = len(candidate_tokens)
+    return any(
+        container_tokens[index:index + width] == candidate_tokens
+        for index in range(len(container_tokens) - width + 1)
+    )
+
+
 def _labels_for_people(
     con: duckdb.DuckDBPyConnection, person_ids: list[str], dataset_scope: str,
 ) -> dict[str, set[str]]:
@@ -215,6 +227,7 @@ def _labels_for_people(
     tables = {str(row[0]).casefold() for row in con.execute("SHOW TABLES").fetchall()}
     if "deliveries_all" not in tables:
         return {}
+    columns = {str(row[0]).casefold() for row in con.execute("DESCRIBE deliveries_all").fetchall()}
     placeholders = ", ".join("?" for _ in person_ids)
     scope_clause = " AND dataset_id = ?" if dataset_scope != "all" else ""
     params = [*person_ids, *([dataset_scope] if dataset_scope != "all" else [])]
@@ -225,7 +238,6 @@ def _labels_for_people(
         ("non_striker_person_id", "non_striker"),
         ("player_out_person_id", "player_out"),
     ):
-        columns = {str(row[0]).casefold() for row in con.execute("DESCRIBE deliveries_all").fetchall()}
         if id_column.casefold() not in columns:
             continue
         rows = con.execute(
@@ -236,6 +248,41 @@ def _labels_for_people(
         for person_id, label in rows:
             if person_id and label:
                 labels.setdefault(str(person_id), set()).add(str(label))
+    return labels
+
+
+def _labels_matching_fragment(
+    con: duckdb.DuckDBPyConnection, fragment: str, dataset_scope: str,
+) -> dict[str, set[str]]:
+    """Find scorecard labels with a SQL LIKE fragment and retain their IDs."""
+    tables = {str(row[0]).casefold() for row in con.execute("SHOW TABLES").fetchall()}
+    if "deliveries_all" not in tables or not fragment.strip():
+        return {}
+    columns = {str(row[0]).casefold() for row in con.execute("DESCRIBE deliveries_all").fetchall()}
+    escaped_fragment = fragment.replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped_fragment}%"
+    scope_clause = " AND dataset_id = ?" if dataset_scope != "all" else ""
+    scope_params: list[Any] = [dataset_scope] if dataset_scope != "all" else []
+    labels: dict[str, set[str]] = {}
+    for id_column, label_column in (
+        ("batter_person_id", "batter"),
+        ("bowler_person_id", "bowler"),
+        ("non_striker_person_id", "non_striker"),
+        ("player_out_person_id", "player_out"),
+    ):
+        if label_column.casefold() not in columns:
+            continue
+        id_expr = id_column if id_column.casefold() in columns else "NULL::VARCHAR"
+        rows = con.execute(
+            f"SELECT DISTINCT {id_expr}, {label_column} FROM deliveries_all "
+            f"WHERE {label_column} IS NOT NULL AND {label_column} ILIKE ?{scope_clause}",
+            [pattern, *scope_params],
+        ).fetchall()
+        for person_id, label in rows:
+            if not label:
+                continue
+            identity = str(person_id) if person_id else f"label:{normalize_key(str(label))}"
+            labels.setdefault(identity, set()).add(str(label))
     return labels
 
 
@@ -253,6 +300,11 @@ def resolve_player_from_registry(question: str, dataset_scope: str = "all") -> d
         snapshot_id = str(snapshot["snapshot_id"])
         matches: list[tuple[str, str, str, str]] = []
         matched_text: str | None = None
+        # Prefer an exact register alias. If a user supplies only a first or last
+        # name (or a slightly longer fragment), use parameterized SQL LIKE
+        # matching against the sourced alias register. The query phrase itself
+        # is still matched against live delivery IDs below, so a register entry
+        # with no representation in the selected snapshots cannot be selected.
         for phrase in _phrases(question):
             rows = con.execute(
                 """SELECT person_id, alias, alias_kind, alias_normalized
@@ -262,12 +314,50 @@ def resolve_player_from_registry(question: str, dataset_scope: str = "all") -> d
             ).fetchall()
             if rows:
                 matches = [(str(row[0]), str(row[1]), str(row[2]), str(row[3])) for row in rows]
-                matched_text = phrase
+                matched_text = str(rows[0][1])
                 break
+        if not matches:
+            for phrase in _phrases(question):
+                if len(phrase.replace(" ", "")) < 3:
+                    continue
+                rows = con.execute(
+                    """SELECT person_id, alias, alias_kind, alias_normalized
+                       FROM cricsheet_people_aliases
+                       WHERE snapshot_id = ? AND alias_normalized LIKE ?
+                          OR snapshot_id = ? AND ? LIKE '%' || alias_normalized || '%'
+                       ORDER BY LENGTH(alias_normalized) DESC, alias_normalized
+                       LIMIT 100""",
+                    [snapshot_id, f"%{phrase}%", snapshot_id, phrase],
+                ).fetchall()
+                if rows:
+                    rows = [
+                        row for row in rows
+                        if _token_phrase_contains(phrase, str(row[3]))
+                        or _token_phrase_contains(str(row[3]), phrase)
+                    ]
+                    if not rows:
+                        continue
+                    matches = [(str(row[0]), str(row[1]), str(row[2]), str(row[3])) for row in rows]
+                    alias_mentions = [
+                        (len(normalize_key(row[1])), row[1]) for row in matches
+                        if _token_phrase_contains(phrase, row[3])
+                    ]
+                    matched_text = max(alias_mentions)[1] if alias_mentions else phrase
+                    break
         if not matches:
             return None
         person_ids = sorted({row[0] for row in matches})
         labels = _labels_for_people(con, person_ids, dataset_scope)
+        # One-word exact aliases are still broad search terms. Include other
+        # locally observed labels containing that fragment so surname-only
+        # requests become a clarification when multiple people are present.
+        if matched_text and len(normalize_key(matched_text).split()) == 1:
+            for identity, fragment_labels in _labels_matching_fragment(con, matched_text, dataset_scope).items():
+                if identity.startswith("label:"):
+                    continue
+                labels.setdefault(identity, set()).update(fragment_labels)
+                if identity not in person_ids:
+                    person_ids.append(identity)
         candidates = []
         for person_id in person_ids:
             candidate_aliases = sorted({row[1] for row in matches if row[0] == person_id}, key=str.casefold)

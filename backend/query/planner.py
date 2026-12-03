@@ -20,6 +20,7 @@ from backend.entities.resolver import (
     normalize_key,
     resolve_competition,
     resolve_competitions,
+    resolve_competition_candidates,
     resolve_team,
     load_aliases,
 )
@@ -158,7 +159,7 @@ def _unregistered_competition_reference(
             normalized_label = normalize_key(candidate)
             if not normalized_label or normalized_label in generic_phrases:
                 continue
-            if resolve_competitions(candidate, available_competitions):
+            if resolve_competition_candidates(candidate, available_competitions):
                 continue
             if len(normalized_label.split()) >= 2:
                 return candidate
@@ -172,7 +173,7 @@ def _unregistered_competition_reference(
         candidate = code.group("label")
         if normalize_key(candidate) in {"odi", "t20", "t20i", "test"}:
             continue
-        if resolve_competitions(candidate, available_competitions):
+        if resolve_competition_candidates(candidate, available_competitions):
             continue
         return candidate
     return None
@@ -285,13 +286,22 @@ def parse_question(
         available_competitions if available_competitions is not None else _available_competitions(dataset_scope)
     )
     mentioned_competitions = resolve_competitions(text, competition_inventory)
+    partial_competitions: list[str] = []
+    if not mentioned_competitions:
+        partial_competitions = resolve_competition_candidates(
+            text, competition_inventory, dataset_scope=dataset_scope
+        )
+        if len(partial_competitions) == 1:
+            mentioned_competitions = partial_competitions
+        elif len(partial_competitions) > 1:
+            mentioned_competitions = partial_competitions
     competition = mentioned_competitions[0] if mentioned_competitions else None
     formats = detect_requested_formats(text)
     format_value = formats[0] if len(formats) == 1 else None
     season = _extract_season(text)
     rank = _extract_rank(text) or 1
     limit = _extract_limit(text) or 1
-    player = extract_player_from_question(text) if allow_dynamic_player_lookup else None
+    player = extract_player_from_question(text, dataset_scope) if allow_dynamic_player_lookup else None
     if player is None and not allow_dynamic_player_lookup:
         canonical = extract_alias(text, "players")
         player = {"canonical_name": canonical, "matched_by": "alias", "confidence": 1.0} if canonical else None
@@ -1231,7 +1241,7 @@ def build_query_plan(
     # the alias resource or the live imported player catalogue.
     if plan.entity_type == "player" and plan.entity:
         from backend.entities.resolver import resolve_player
-        resolved = resolve_player(plan.entity)
+        resolved = resolve_player(plan.entity, dataset_scope=dataset_scope)
         if resolved:
             plan.entity = resolved["canonical_name"]
             plan.filters["entity_resolution"] = resolved["matched_by"]

@@ -40,6 +40,9 @@ class QueryPlan:
     # persisted with the plan so its exact validated execution is auditable.
     tool_action: str | None = None
     planner_sql: str | None = None
+    # Optional multi-source request split into independent, join-free queries.
+    # Each result must expose dataset_id + match_id for keyed orchestration.
+    planner_queries: list[dict[str, Any]] = field(default_factory=list)
     planner_reason: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
