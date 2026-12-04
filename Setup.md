@@ -1,8 +1,8 @@
-# Universal AI Assistant — Quick Start & Monitoring
+# Cricket AI Assistant — Quick Start & Monitoring
 
 Daily commands for starting, checking, monitoring and stopping the local chatbot on your Mac.
 
-**Project folder:** `~/Downloads/universal-ai-assistant`  
+**Project folder:** `~/Downloads/cricket-ai-assistant`  
 **Chat model:** `qwen3.5:4b`  
 **Embedding model:** `nomic-embed-text:v1.5`
 

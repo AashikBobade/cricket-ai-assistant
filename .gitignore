@@ -36,3 +36,6 @@ backup*/
 .DS_Store
 .vscode/
 .idea/
+
+# Personal local documentation (maintained locally, not shared through Git)
+/docs/PROJECT_GUIDE_LOCAL.md

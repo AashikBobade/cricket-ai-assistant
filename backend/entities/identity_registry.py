@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import re
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,7 +26,7 @@ CRICSHEET_REGISTER_LICENSE = "Open Data Commons Attribution License"
 _QUERY_STOP_WORDS = {
     "a", "an", "and", "any", "are", "batter", "bowler", "by", "did", "for", "has",
     "how", "in", "is", "many", "name", "named", "of", "player", "played", "runs",
-    "scored", "search", "the", "to", "what", "which", "who", "wickets",
+    "more", "scored", "search", "the", "to", "what", "which", "who", "wickets",
 }
 
 
@@ -198,11 +199,21 @@ def active_snapshot() -> dict[str, Any] | None:
 
 def _phrases(question: str) -> list[str]:
     tokens = normalize_key(question).split()
+    explicit_name_tokens = {
+        match.group(1)
+        for match in re.finditer(
+            r"\b(?:player\s+(?:named\s+|called\s+)?|named\s+|called\s+)([a-z0-9]+)\b",
+            normalize_key(question),
+        )
+    }
     phrases: list[str] = []
     for width in range(min(5, len(tokens)), 0, -1):
         for start in range(0, len(tokens) - width + 1):
             item = " ".join(tokens[start:start + width])
-            if item and any(token not in _QUERY_STOP_WORDS for token in item.split()):
+            if item and (
+                any(token not in _QUERY_STOP_WORDS for token in item.split())
+                or item in explicit_name_tokens
+            ):
                 phrases.append(item)
     return list(dict.fromkeys(phrases))
 
@@ -217,6 +228,15 @@ def _token_phrase_contains(container: str, candidate: str) -> bool:
         container_tokens[index:index + width] == candidate_tokens
         for index in range(len(container_tokens) - width + 1)
     )
+
+
+def _explicit_player_name_cue(question: str, token: str) -> bool:
+    """Allow a common-word surname only when the user explicitly names a player."""
+    escaped = re.escape(token)
+    return bool(re.search(
+        rf"\b(?:player\s+(?:named\s+|called\s+)?|named\s+|called\s+){escaped}\b",
+        question, flags=re.I,
+    ))
 
 
 def _labels_for_people(
@@ -281,6 +301,11 @@ def _labels_matching_fragment(
         for person_id, label in rows:
             if not label:
                 continue
+            # SQL LIKE is useful for a first-name/surname fragment, but substring
+            # hits must still land on a whole name token. Otherwise the common
+            # word "more" can match the end of a surname such as "Cadmore".
+            if not _token_phrase_contains(str(label), fragment):
+                continue
             identity = str(person_id) if person_id else f"label:{normalize_key(str(label))}"
             labels.setdefault(identity, set()).add(str(label))
     return labels
@@ -334,6 +359,14 @@ def resolve_player_from_registry(question: str, dataset_scope: str = "all") -> d
                         row for row in rows
                         if _token_phrase_contains(phrase, str(row[3]))
                         or _token_phrase_contains(str(row[3]), phrase)
+                    ]
+                    rows = [
+                        row for row in rows
+                        if not (
+                            len(str(row[3]).split()) == 1
+                            and str(row[3]).casefold() in _QUERY_STOP_WORDS
+                            and not _explicit_player_name_cue(question, str(row[3]))
+                        )
                     ]
                     if not rows:
                         continue

@@ -407,30 +407,57 @@ def dynamic_player_names() -> list[str]:
 _PLAYER_QUERY_STOP_WORDS = {
     "a", "an", "and", "are", "batter", "bowler", "by", "did", "does", "for",
     "from", "has", "have", "he", "her", "him", "how", "in", "is", "many",
-    "most", "of", "on", "player", "runs", "run", "score", "scored", "the",
-    "their", "to", "took", "what", "when", "which", "who", "wicket", "wickets",
+    "more", "most", "of", "on", "one", "player", "runs", "run", "score", "scored", "the",
+    "than", "their", "to", "took", "tournament", "tournaments", "competition", "competitions",
+    "what", "when", "which", "who", "wicket", "wickets",
 }
 
 
 def _player_query_phrases(text: str) -> list[str]:
     tokens = normalize_key(text).split()
+    explicit_name_tokens = {
+        match.group(1)
+        for match in re.finditer(
+            r"\b(?:player\s+(?:named\s+|called\s+)?|named\s+|called\s+)([a-z0-9]+)\b",
+            normalize_key(text),
+        )
+    }
     phrases: list[str] = []
     for width in range(min(5, len(tokens)), 0, -1):
         for start in range(len(tokens) - width + 1):
             phrase_tokens = tokens[start:start + width]
-            if any(token not in _PLAYER_QUERY_STOP_WORDS for token in phrase_tokens):
-                phrase = " ".join(phrase_tokens)
+            phrase = " ".join(phrase_tokens)
+            if (
+                any(token not in _PLAYER_QUERY_STOP_WORDS for token in phrase_tokens)
+                or phrase in explicit_name_tokens
+            ):
                 if len(phrase.replace(" ", "")) >= 3:
                     phrases.append(phrase)
     return list(dict.fromkeys(phrases))
+
+
+def _name_phrase_is_token_aligned(label: str, phrase: str) -> bool:
+    """Accept SQL LIKE hits only when the requested fragment is a whole name token."""
+    label_tokens = normalize_key(label).split()
+    phrase_tokens = normalize_key(phrase).split()
+    if not label_tokens or not phrase_tokens:
+        return False
+    if len(phrase_tokens) > len(label_tokens):
+        return phrase_tokens == label_tokens
+    width = len(phrase_tokens)
+    return any(
+        label_tokens[index:index + width] == phrase_tokens
+        for index in range(len(label_tokens) - width + 1)
+    )
 
 
 def resolve_player_from_deliveries(text: str, dataset_scope: str = "all") -> dict[str, Any] | None:
     """Search all imported scorecard labels with parameterized SQL LIKE matching.
 
     This removes the recent-player top-N cache from the resolution path. A
-    first-name, surname, or partial spelling can find labels anywhere in the
-    selected snapshots. Multiple matches are returned as ambiguity candidates.
+    first-name or surname fragment can find labels anywhere in selected
+    snapshots. Matching is token-aligned so ordinary words do not hit the middle
+    of another name; multiple matches remain ambiguity candidates.
     """
     from backend.config import settings
     import duckdb
@@ -470,6 +497,7 @@ def resolve_player_from_deliveries(text: str, dataset_scope: str = "all") -> dic
                 "FROM candidates GROUP BY player, person_id ORDER BY appearances DESC, player LIMIT 100",
                 [*sum((scope_args + [pattern] for _ in available), [] )],
             ).fetchall()
+            rows = [row for row in rows if _name_phrase_is_token_aligned(str(row[0]), phrase)]
             if not rows:
                 continue
             # A full, explicitly present scorecard label beats a broader surname

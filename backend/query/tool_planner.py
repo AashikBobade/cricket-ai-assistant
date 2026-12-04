@@ -15,6 +15,7 @@ from typing import Any
 from backend import db
 from backend.config import settings
 from backend.query.models import QueryPlan
+from backend.query.planner import extract_match_date, extract_matchup_teams
 from backend.services import dataset_store
 from backend.services.llm import chat
 
@@ -110,7 +111,7 @@ def build_tool_plan(
 Choose exactly one tool action from: {', '.join(tools)}.
 
 Return one JSON object only with this schema:
-{{"action":"sql|rag|clarify|general","sql":"SELECT ... or null","sql_queries":[{{"name":"short label","purpose":"small analytical subquestion","sql":"SELECT dataset_id, match_id, ..."}}],"retrieval_query":"text or null","clarification":"text or null","reason":"short evidence-grounded reason","uses_context":true|false}}
+{{"action":"sql|rag|clarify|general","sql":"SELECT ... or null","sql_queries":[{{"name":"short label","purpose":"small analytical subquestion","sql":"SELECT ..."}}],"retrieval_query":"text or null","clarification":"text or null","reason":"short evidence-grounded reason","uses_context":true|false}}
 
 Rules:
 - For an analytical question, prefer sql. Generate SQL from the live schema, not from assumed cricket knowledge.
@@ -124,17 +125,27 @@ Rules:
   competition just because a player appears in only one of several imported snapshots. For an
   unscoped player aggregate, query the resolved player across the current dataset scope.
 - SQL must be one SELECT/CTE statement only; no markdown, comments, DDL/DML, filesystem/network functions, or external tables.
-- For a request that needs both matches and deliveries, return separate SQL queries in sql_queries;
-  every query must use just one physical source table, return dataset_id and match_id, and be
-  mergeable on both keys. Use at most four queries. Never use JOIN, EXISTS, IN (SELECT ...), or
-  cross-table subqueries. Do not return sql and sql_queries together.
+- If a request needs multiple analytical results or both matches and deliveries, return separate
+  SQL queries in sql_queries; every query must use one physical source table. If the results refer
+  to the same fixture and should be aligned, each query must explicitly return dataset_id and
+  match_id so orchestration can safely combine them. For independent global rankings or totals,
+  omit those keys and let orchestration preserve each result as a separate section. Use at most
+  four queries. Never use JOIN, EXISTS, IN (SELECT ...), or cross-table subqueries. Do not return
+  sql and sql_queries together.
 - When a requested field is absent from the schema, use clarify and explain the data limitation.
 - Player and competition mentions are resolved against imported source names with parameterized
   SQL LIKE searches before planning. Use the supplied resolved label/person_id or exact canonical
   competition value; never turn a broad partial-name match directly into an aggregate filter.
 - For a head-to-head query, treat either team order as the same pairing.  If more than one
   match remains after the supplied filters and the user did not identify a fixture/date/stage,
-  use clarify rather than silently choosing one.
+  return the matching recorded fixtures or use clarify when a single fixture is required.
+  A matchup result is not a team-win ranking: never GROUP BY winner or COUNT wins for it.
+  Filter both matches.team1 and matches.team2 in both possible orders, and return match rows.
+- For a head-to-head request that also asks who scored the most runs or took the most wickets,
+  return separate match, batting, and/or bowling SQL queries as needed. The match and associated
+  delivery-stat queries must each return dataset_id and match_id. Filter deliveries using the
+  denormalized batting_team and bowling_team columns in both team orders; apply the same explicit
+  match date when provided. Group the delivery statistics at the match/player grain.
 
 Schema semantics:
 - matches.match_id is the provider's source-record identifier; never treat it as the user's
@@ -149,6 +160,9 @@ Schema semantics:
 - For batting totals/rankings use deliveries.batter and SUM(deliveries.batter_runs).
 - For bowling wicket totals/rankings use deliveries.bowler and SUM(deliveries.bowler_wickets).
   Never use batter, player_out, or is_wicket as the wicket-taker identity/metric.
+- For bowling economy rate use 6 * SUM(deliveries.bowler_runs_conceded) divided by the count
+  of deliveries where is_legal_delivery is true. Filter the player by bowler/bowler_person_id;
+  batter_runs and balls_faced are batting metrics and cannot define bowling economy.
 - A successful aggregate with a NULL value is not evidence of a result. Use the resolved source
   player label below when present; do not substitute the display name from the question.
 - When RESOLVED PLAYER LABEL includes a person_id, filter player analytics using
@@ -191,6 +205,10 @@ LATEST QUESTION:
         return None
 
     action = str(payload["action"]).lower()
+    matchup_teams = extract_matchup_teams(question)
+    if matchup_teams and action != "sql":
+        logger.info("TOOL_PLANNER_MATCHUP_ROUTED_TO_STRUCTURED_FALLBACK action=%s", action)
+        return None
     reason = str(payload.get("reason") or "").strip()[:500] or None
     uses_context = bool(history) and _as_bool(payload.get("uses_context"))
     from backend.entities.resolver import resolve_competition_candidates, resolve_competitions
@@ -235,6 +253,11 @@ LATEST QUESTION:
         "planner_reason": reason,
         "competition": mentioned_competitions[0] if len(mentioned_competitions) == 1 else None,
     }
+    if matchup_teams:
+        common["filters"] = {"matchup_teams": matchup_teams}
+        match_date = extract_match_date(question)
+        if match_date:
+            common["filters"]["match_date"] = match_date
     if action == "sql":
         raw_queries = payload.get("sql_queries")
         planner_queries: list[dict[str, str]] = []
@@ -266,11 +289,14 @@ LATEST QUESTION:
         entity_filters = {"entity_resolution": player_hint.get("matched_by")} if player_hint else {}
         if player_hint and player_hint.get("person_id"):
             entity_filters["player_person_id"] = str(player_hint["person_id"])
+        common["filters"] = {
+            **(common.get("filters") or {}),
+            **entity_filters,
+        }
         return QueryPlan(
             route="sql", operation="tool_sql", metric="ad_hoc_analytics",
             entity_type="player" if entity else None,
             entity=entity or None,
-            filters=entity_filters,
             planner_sql=sql,
             planner_queries=planner_queries,
             **common,

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import datetime
 from typing import Any
 
 from backend.cricket_formats import detect_requested_formats, is_standard_overs_question
@@ -84,6 +85,75 @@ def _is_latest_match_question(normalized: str) -> bool:
         re.search(r"\b(last|latest|most recent)\s+match\b", normalized)
         and re.search(r"\b(who|which team|winner|won|result)\b", normalized)
     )
+
+
+def extract_match_date(question: str) -> str | None:
+    """Return an explicitly stated full calendar date as ISO text."""
+    text = re.sub(r"\b(\d{1,2})(st|nd|rd|th)\b", r"\1", question, flags=re.I)
+    candidates = re.findall(
+        r"\b(?:\d{4}-\d{1,2}-\d{1,2}|"
+        r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+        r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|"
+        r"Dec(?:ember)?)\s+\d{1,2},?\s+\d{4}|"
+        r"\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|"
+        r"Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|"
+        r"Nov(?:ember)?|Dec(?:ember)?)\s+\d{4})\b",
+        text,
+        flags=re.I,
+    )
+    formats = (
+        "%Y-%m-%d", "%B %d, %Y", "%B %d %Y", "%b %d, %Y", "%b %d %Y",
+        "%d %B %Y", "%d %b %Y",
+    )
+    for candidate in candidates:
+        normalized = re.sub(r"\s+", " ", candidate.strip())
+        for date_format in formats:
+            try:
+                return datetime.strptime(normalized, date_format).date().isoformat()
+            except ValueError:
+                continue
+    return None
+
+
+def extract_matchup_teams(question: str) -> list[str] | None:
+    """Extract two explicit teams from a match-result pairing request.
+
+    This identifies a query shape, not a team catalogue. The resulting fragments
+    are later matched against the imported match labels with SQL ILIKE, which lets
+    a short mention such as ``Rajasthan`` match a stored label such as
+    ``Rajasthan Royals`` without adding team-specific application rules.
+    """
+    if not re.search(r"\b(match|game|fixture|winner|won|result|beat|defeated)\b", question, re.I):
+        return None
+    delimiter = re.search(r"\b(?:vs\.?|versus|against)\b", question, re.I)
+    if not delimiter:
+        return None
+
+    left = question[:delimiter.start()].strip(" ?!.,:;()[]{}\"'")
+    right = question[delimiter.end():].strip(" ?!.,:;()[]{}\"'")
+    # Remove the request wording before the first team and stop the second team
+    # at common fixture/scope syntax. These are grammatical boundaries, not a
+    # registry of team names or supported question templates.
+    left = re.sub(
+        r"^(?:(?:please\s+)?(?:summarize|summary|recap|describe|explain|"
+        r"tell me about|what happened in)\s+(?:the\s+)?)+",
+        "", left, flags=re.I,
+    ).strip(" ?!.,:;()[]{}\"'")
+    left = re.sub(
+        r"^(?:(?:who|which team|what team)\s+)?(?:(?:won|wins|was the result for|what was the result of)\s+)?",
+        "", left, flags=re.I,
+    ).strip(" ?!.,:;()[]{}\"'")
+    right = re.split(
+        r"\s+\b(?:match|game|fixture|in|for|during|season|on|at)\b",
+        right, maxsplit=1, flags=re.I,
+    )[0].strip(" ?!.,:;()[]{}\"'")
+    left = re.sub(r"^(?:the|a|an)\s+", "", left, flags=re.I)
+    right = re.sub(r"^(?:the|a|an)\s+", "", right, flags=re.I)
+    if not left or not right:
+        return None
+    if normalize_key(left) == normalize_key(right):
+        return None
+    return [left, right]
 
 
 def _explicit_all_data_scope(normalized: str) -> bool:
@@ -382,6 +452,22 @@ def parse_question(
         )
         plan.confidence, plan.parser = 0.99, "unavailable_competition_scope"
         plan.filters["requested_competition"] = unavailable_competition
+        return plan
+
+    matchup_teams = extract_matchup_teams(text)
+    if matchup_teams:
+        plan.route, plan.operation, plan.metric = "sql", "head_to_head", "match_result"
+        plan.filters = {
+            "competition": competition,
+            "format": format_value,
+            "season": season,
+            "matchup_teams": matchup_teams,
+        }
+        match_date = extract_match_date(text)
+        if match_date:
+            plan.filters["match_date"] = match_date
+        plan.confidence, plan.parser = 0.99, "explicit_matchup_shape"
+        plan.execution_mode = "data_derived_matchup_query"
         return plan
 
     # Statements/corrections naming multiple imported competitions are grounded in

@@ -50,19 +50,21 @@ CRICKET_SEMANTICS = """CRICKET METRIC DEFINITIONS — FOLLOW EXACTLY:
 5. Bowler wickets: SUM(bowler_wickets), already restricted to bowler-credited dismissals.
    Never count every is_wicket row as a bowler wicket; run outs are not credited to bowlers.
 6. Bowler runs conceded: SUM(bowler_runs_conceded); byes and leg-byes are excluded.
-7. Team wins: group matches by matches.winner and COUNT(*) where winner IS NOT NULL.
-8. Matches per competition: group by competition. This is NOT the same as team wins.
-9. Never filter out wicket deliveries when calculating batter career/season runs.
-10. Resolve competition labels against the imported competition catalogue. Use the exact
+7. Bowling economy rate: 6 * SUM(bowler_runs_conceded) / COUNT(*) FILTER
+   (WHERE is_legal_delivery). Filter the bowler by bowler/bowler_person_id, never batter fields.
+8. Team wins: group matches by matches.winner and COUNT(*) where winner IS NOT NULL.
+9. Matches per competition: group by competition. This is NOT the same as team wins.
+10. Never filter out wicket deliveries when calculating batter career/season runs.
+11. Resolve competition labels against the imported competition catalogue. Use the exact
     canonical value exposed by the selected dataset scope; never assume a short alias
     is stored literally. Team alias normalization must be scoped to that competition.
-11. Do not include or exclude Super Overs unless requested. State the scope if relevant.
-12. Team lists/counts must consider BOTH matches.team1 and matches.team2.
-13. A distinct team-name count is not necessarily a distinct franchise count: historical
+12. Do not include or exclude Super Overs unless requested. State the scope if relevant.
+13. Team lists/counts must consider BOTH matches.team1 and matches.team2.
+14. A distinct team-name count is not necessarily a distinct franchise count: historical
     names/renames may appear as separate labels. Describe these as team names as recorded.
-14. For player-team association, use deliveries.batting_team for batter appearances
+15. For player-team association, use deliveries.batting_team for batter appearances
     and deliveries.bowling_team for bowler appearances. Do not guess a current franchise.
-15. Never invent columns. If required data is absent, explain the limitation.
+16. Never invent columns. If required data is absent, explain the limitation.
 """
 
 GENERIC_ANALYTICS_GUIDANCE = """GENERIC ANALYTICS GUIDE:
@@ -338,6 +340,10 @@ Read exactly one physical table per query. Never use JOIN, EXISTS, IN (SELECT ..
 cross-table subquery. If the request needs multiple source tables, split it into independent
 queries that return dataset_id and match_id for orchestration-level combination.
 Team wins MUST group matches by matches.winner, not by competition.
+If query_plan.filters.matchup_teams contains two team fragments, treat them as an explicit
+head-to-head result lookup: query matches, select team1, team2 and winner, apply partial
+ILIKE filters for both fragments in both team orders, and return match rows. Never aggregate
+or GROUP BY winner for that request.
 Batter career/season runs MUST use SUM(batter_runs) and include wicket deliveries.
 Never filter WHERE is_wicket = FALSE when calculating batter runs.
 For balls faced use SUM(balls_faced), not COUNT(*). For wickets use SUM(bowler_wickets).
@@ -473,7 +479,7 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
         asks_batter_runs = bool(
             re.search(r"\b(most|highest|top)\b.*\bruns\b|\btop five run scorers\b", lowered_question)
         )
-        if asks_batter_runs:
+        if asks_batter_runs and "deliveries" in physical_tables:
             if "batter_runs" not in normalized_sql or "sum" not in normalized_sql:
                 raise ValueError("Batter-run questions must aggregate SUM(batter_runs).")
             if (
@@ -520,14 +526,19 @@ def _validate_tool_metric_semantics(
     """
     intent = re.sub(r"\s+", " ", question.casefold())
     normalized = re.sub(r"\s+", " ", tree.sql(dialect="duckdb").casefold())
+    sources = {
+        table.name.casefold() for table in tree.find_all(exp.Table) if table.name
+    }
+    uses_deliveries = "deliveries" in sources
     columns = {column.name.casefold() for column in tree.find_all(exp.Column)}
     aggregates = list(tree.find_all(exp.AggFunc))
-    wants_wickets = "wicket" in intent and bool(
+    wants_wickets = uses_deliveries and "wicket" in intent and bool(
         re.search(r"\b(how many|count|number|total|most|highest|top|taken|took)\b", intent)
     )
-    wants_runs = "run" in intent and "wicket" not in intent and not re.search(r"\brun[- ]outs?\b", intent) and bool(
+    wants_runs = uses_deliveries and "run" in intent and "wicket" not in intent and not re.search(r"\brun[- ]outs?\b", intent) and bool(
         re.search(r"\b(how many|count|number|total|most|highest|top|scored|score|scorer)\b", intent)
     )
+    wants_economy_rate = uses_deliveries and bool(re.search(r"\beconomy(?:\s+rate)?\b", intent))
     wants_match_count = bool(re.search(r"\b(how many|count|number of|total)\b.*\b(matches|games)\b", intent))
     ranking = bool(re.search(r"\b(most|highest|top|leading)\b", intent))
 
@@ -551,6 +562,30 @@ def _validate_tool_metric_semantics(
             raise ValueError("Batting-run analysis must aggregate SUM(batter_runs).")
         if ranking and ("batter" not in normalized or not re.search(r"group by[^;]*\bbatter\b", normalized)):
             raise ValueError("Run rankings must identify and group by batter.")
+    if wants_economy_rate:
+        has_bowler_runs_sum = any(
+            aggregate.sql_name().casefold() == "sum"
+            and any(column.name.casefold() == "bowler_runs_conceded" for column in aggregate.find_all(exp.Column))
+            for aggregate in aggregates
+        )
+        uses_legal_delivery_count = bool(
+            re.search(
+                r"count\s*\(\s*\*\s*\)\s*filter\s*\(\s*where\s+(?:[a-z_][\w]*\.)?is_legal_delivery\b",
+                normalized,
+            )
+            or re.search(
+                r"sum\s*\(\s*case\s+when\s+(?:[a-z_][\w]*\.)?is_legal_delivery\b",
+                normalized,
+            )
+        )
+        if not has_bowler_runs_sum or not uses_legal_delivery_count:
+            raise ValueError(
+                "Bowling economy rate must use SUM(bowler_runs_conceded) per legal delivery, scaled to six balls."
+            )
+        if not re.search(r"\b6(?:\.0+)?\s*\*", normalized):
+            raise ValueError("Bowling economy rate must convert legal deliveries to six-ball overs.")
+        if "batter_runs" in columns or "balls_faced" in columns:
+            raise ValueError("Bowling economy rate cannot use batting runs or balls faced.")
     if wants_match_count and "deliveries" in normalized and "count(distinct" not in normalized:
         raise ValueError("Match counts using delivery rows must use COUNT(DISTINCT match_id).")
 
@@ -559,6 +594,11 @@ def _validate_tool_metric_semantics(
     # by the model. Breakdowns are permitted when the user asks for that grain.
     if aggregates and not _requests_grouped_breakdown(intent):
         grouped_dimensions = _grouped_column_names(tree)
+        if plan.get("requires_match_keys"):
+            # Bundle keys establish the requested per-match grain. They are
+            # orchestration metadata and do not count as an unrequested user
+            # breakdown; the statistic's entity is still validated below.
+            grouped_dimensions -= {"dataset_id", "match_id"}
         if ranking:
             ranked_column = "bowler" if wants_wickets else "batter" if wants_runs else None
             allowed = {ranked_column} if ranked_column else set()
@@ -579,6 +619,7 @@ def _validate_tool_metric_semantics(
         if person_id:
             player_columns = (
                 ["bowler_person_id"] if wants_wickets else
+                ["bowler_person_id"] if wants_economy_rate else
                 ["batter_person_id"] if wants_runs else
                 ["batter_person_id", "bowler_person_id"]
             )
@@ -587,7 +628,7 @@ def _validate_tool_metric_semantics(
         else:
             if normalize_sql_name(entity) not in normalize_sql_name(normalized):
                 raise ValueError("Planner SQL omitted the resolved player scorecard label.")
-            player_column = "bowler" if wants_wickets else "batter" if wants_runs else None
+            player_column = "bowler" if wants_wickets or wants_economy_rate else "batter" if wants_runs else None
             if player_column and player_column not in columns:
                 raise ValueError(f"Player analysis must filter on deliveries.{player_column}.")
 
@@ -680,7 +721,7 @@ def _enforce_resolved_player_identity(
         return sql
 
     intent = question.casefold()
-    if "wicket" in intent:
+    if "wicket" in intent or re.search(r"\beconomy(?:\s+rate)?\b", intent):
         identity_columns = ("bowler_person_id",)
     elif re.search(r"\b(run|runs|score|scored|scorer|strike rate|boundary|boundaries|four|fours|six|sixes)\b", intent):
         identity_columns = ("batter_person_id",)
@@ -844,9 +885,54 @@ def _result_selects(tree: exp.Expression) -> list[exp.Select]:
     return []
 
 
+def sql_projects_match_keys(sql: str) -> bool:
+    """Return whether each result SELECT explicitly projects both stable match keys."""
+    try:
+        tree = sqlglot.parse_one(sql, read="duckdb")
+    except Exception:
+        # Let the normal SQL validation/repair loop handle malformed planner SQL.
+        return False
+    selects = _result_selects(tree)
+    if not selects:
+        return False
+    for select in selects:
+        projected: set[str] = set()
+        for projection in select.expressions:
+            column = projection.this if isinstance(projection, exp.Alias) else projection
+            alias = projection.alias_or_name.casefold()
+            if isinstance(column, exp.Column) and column.name.casefold() == alias:
+                projected.add(alias)
+        if not {"dataset_id", "match_id"}.issubset(projected):
+            return False
+    return True
+
+
 def _validate_tool_result_shape(
     sql: str, question: str, plan: dict[str, Any], rows: list[dict[str, Any]],
 ) -> None:
+    filters = plan.get("filters") or {}
+    matchup_teams = filters.get("matchup_teams") or []
+    if isinstance(matchup_teams, list) and len(matchup_teams) == 2:
+        first, second = (normalize_sql_name(str(team)) for team in matchup_teams)
+        for row in rows:
+            if row.get("team1") is not None and row.get("team2") is not None:
+                first_side = normalize_sql_name(str(row.get("team1") or ""))
+                second_side = normalize_sql_name(str(row.get("team2") or ""))
+            elif row.get("batting_team") is not None and row.get("bowling_team") is not None:
+                first_side = normalize_sql_name(str(row.get("batting_team") or ""))
+                second_side = normalize_sql_name(str(row.get("bowling_team") or ""))
+            else:
+                continue
+            direct = first in first_side and second in second_side
+            reversed_pair = second in first_side and first in second_side
+            if not (direct or reversed_pair):
+                raise ValueError("A head-to-head query returned a row outside the requested team pairing.")
+    match_date = filters.get("match_date")
+    if match_date:
+        for row in rows:
+            if row.get("match_date") is not None and str(row.get("match_date"))[:10] != str(match_date):
+                raise ValueError("A head-to-head query returned a row outside the requested match date.")
+
     if plan.get("execution_mode") != "llm_tool_planner":
         return
     if plan.get("requires_match_keys"):
@@ -890,6 +976,51 @@ def _validate_plan_semantics(sql: str, plan: dict[str, Any]) -> None:
     filters = plan.get("filters") or {}
     person_id = filters.get("player_person_id")
     parsed = sqlglot.parse_one(sql, read="duckdb")
+
+    matchup_teams = filters.get("matchup_teams")
+    if isinstance(matchup_teams, list) and len(matchup_teams) == 2:
+        sources = {
+            table.name.casefold()
+            for table in parsed.find_all(exp.Table)
+            if table.name
+        }
+        selected = {
+            str(expression.alias_or_name).casefold()
+            for expression in parsed.expressions
+        }
+        selects_all_columns = any(True for _ in parsed.find_all(exp.Star))
+        where = parsed.args.get("where")
+        where_sql = where.sql(dialect="duckdb").casefold() if where is not None else ""
+        where_normalized = normalize_sql_name(where_sql)
+        if sources == {"matches"}:
+            if parsed.args.get("group") is not None or any(parsed.find_all(exp.AggFunc)):
+                raise ValueError("A head-to-head result must return matching fixture rows, not an aggregate win ranking.")
+            if not selects_all_columns and not {"team1", "team2", "winner"}.issubset(selected):
+                raise ValueError("A head-to-head result must return both recorded teams and the match winner.")
+            team_columns = ("team1", "team2")
+        elif sources == {"deliveries"}:
+            # A companion statistic query may use the same fixture constraint
+            # against denormalized delivery teams. Its results are tied back to
+            # the match-level query through dataset_id + match_id.
+            team_columns = ("batting_team", "bowling_team")
+        else:
+            raise ValueError("A matchup query must use either the matches or deliveries source alone.")
+        if not all(column in where_sql for column in team_columns) or " or " not in where_sql:
+            raise ValueError("A matchup filter must constrain both teams and allow either team order.")
+        for team in matchup_teams:
+            fragment = normalize_sql_name(str(team))
+            if not fragment or fragment not in where_normalized:
+                raise ValueError("The SQL matchup filter omitted one of the explicitly requested teams.")
+
+    match_date = filters.get("match_date")
+    if match_date:
+        where = parsed.args.get("where")
+        where_normalized = normalize_sql_name(where.sql(dialect="duckdb") if where is not None else "")
+        if (
+            "match date" not in where_normalized
+            and "match_date" not in (where.sql(dialect="duckdb").casefold() if where is not None else "")
+        ) or normalize_sql_name(str(match_date)) not in where_normalized:
+            raise ValueError("The SQL query must apply the explicitly requested match date in its WHERE clause.")
 
     if metric == "batter_runs" or operation == "player_runs":
         if "sum(batter_runs)" not in normalized:

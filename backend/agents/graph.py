@@ -45,6 +45,8 @@ DATA_PATTERNS = (
     r"\bhighest\b", r"\blowest\b", r"\baverage\b", r"\bstrike rate\b",
     r"\beconomy rate\b", r"\b(who|which player)\b.*\b(scored|score)\b",
     r"\bwho won\b", r"\bwho took\b.*\bwickets?\b",
+    r"\b(?:vs\.?|versus|against)\b.*\b(match|game|fixture|winner|won|result)\b",
+    r"\b(match|game|fixture|winner|won|result)\b.*\b(?:vs\.?|versus|against)\b",
     r"\b(which|what) team\b.*\b(won|wins)\b", r"\bteam wins?\b",
     r"\bwon the most\b", r"\b(most|highest|top)\b.*\bwickets?\b",
     r"\bmatches?\b.*\b(count|many|played|won)\b",
@@ -159,6 +161,64 @@ def _latest_sql_context(
         )
         return preceding_question, item
     return None, None
+
+
+def _resolve_player_metric_followup(
+    question: str,
+    history: list[dict[str, Any]],
+    available_competitions: list[str],
+) -> dict[str, Any] | None:
+    """Resolve an explicit player-stat anaphor from the immediately prior SQL result."""
+    if not history or history[-1].get("role") != "assistant":
+        return None
+    if not re.search(r"\b(he|she|they|him|her|his|their|that player|the same player)\b", question, re.I):
+        return None
+    if not re.search(
+        r"\b(runs?|scor(?:e|ed|ing)|wickets?|strike rate|economy(?: rate)?|matches|games|average|overs|boundaries)\b",
+        question,
+        re.I,
+    ):
+        return None
+
+    previous = history[-1]
+    if not previous.get("sql") or not previous.get("rows"):
+        return None
+    plan = previous.get("query_plan") or {}
+    if plan.get("entity_type") != "player":
+        return None
+    entity = str(plan.get("entity") or "").strip()
+    if not entity:
+        return None
+
+    resolved = re.sub(r"\b(?:his|her|their)\b", f"{entity}'s", question, flags=re.I)
+    resolved = re.sub(r"\b(?:he|she|they|him|them|that player|the same player)\b", entity, resolved, flags=re.I)
+    resolved = resolved.strip()
+    inherited_competition = None
+    previous_competition = plan.get("competition")
+    if previous_competition:
+        from backend.entities.resolver import resolve_competition
+        if not resolve_competition(question, available_competitions) and not re.search(
+            r"\b(all (?:imported )?(?:data|competitions|datasets)|across all (?:data|competitions|datasets)|overall)\b",
+            question,
+            re.I,
+        ):
+            inherited_competition = str(previous_competition)
+            resolved = resolved.rstrip(" ?.!\t") + f" in {inherited_competition}?"
+
+    filters = plan.get("filters") or {}
+    return {
+        "resolved_question": resolved,
+        "inherited_competition": inherited_competition,
+        "player_hint": {
+            "canonical_name": entity,
+            "person_id": filters.get("player_person_id"),
+            "scorecard_labels": filters.get("scorecard_labels") or [entity],
+            "matched_text": entity,
+            "matched_by": "recent_sql_result",
+            "confidence": 1.0,
+            "provenance": filters.get("identity_provenance"),
+        },
+    }
 
 
 def _history_text(history: list[dict[str, Any]] | None) -> str:
@@ -681,6 +741,7 @@ def _synthesise(
             }
             for item in (sql_result or {}).get("query_results", [])[:4]
         ],
+        "bundle_mode": (sql_result or {}).get("bundle_mode"),
         "dataset_scope": (sql_result or {}).get("dataset_scope"),
         "requested_formats": requested_formats,
         "format_source_counts": format_source_counts,
@@ -704,8 +765,9 @@ For document/rules answers:
 - Keep format-specific evidence separate. Do not substitute evidence from a different format.
 
 When executed_queries contains more than one entry, each entry is an independently validated
-query result. The rows are grouped only by the shared dataset_id and match_id keys; preserve
-those keys and do not infer a relationship that is absent from the returned records.
+query result. If bundle_mode is "keyed", queries share dataset_id and match_id and may be
+combined only within matching keys. If bundle_mode is "independent", present each result
+separately under its purpose; do not imply a relationship between rows from different queries.
 
 MODE: {mode}
 ROUTE: {route}
@@ -867,6 +929,15 @@ def _run_planner_query_bundle(
     if not isinstance(queries, list) or not 1 <= len(queries) <= 4:
         raise ValueError("The planner query bundle must contain between one and four queries.")
 
+    # Only queries that explicitly project both keys are validated at match
+    # grain. Global leaderboards and career totals are valid independent
+    # results and must not be rewritten into per-match aggregates.
+    query_key_flags = [
+        nl2sql.sql_projects_match_keys(str(item.get("sql") or ""))
+        if isinstance(item, dict) else False
+        for item in queries
+    ]
+    all_keyed = all(query_key_flags)
     keyed: dict[tuple[str, str], dict[str, Any]] = {}
     query_results: list[dict[str, Any]] = []
     total_seconds = 0.0
@@ -889,7 +960,7 @@ def _run_planner_query_bundle(
             "metric": None,
             "planner_sql": sql,
             "planner_queries": [],
-            "requires_match_keys": True,
+            "requires_match_keys": query_key_flags[index - 1],
         })
         if "from matches" in sql.casefold():
             single_plan["entity_type"] = None
@@ -912,34 +983,116 @@ def _run_planner_query_bundle(
             "execution_seconds": result.get("execution_seconds"),
             "repair_attempts": result.get("repair_attempts", 0),
         })
-        for row in rows:
-            lower_keys = {str(key).casefold(): key for key in row}
-            dataset_key = lower_keys.get("dataset_id")
-            match_key = lower_keys.get("match_id")
-            if dataset_key is None or match_key is None:
-                raise ValueError(
-                    f"Bundled query '{name}' must return dataset_id and match_id for safe merging."
-                )
-            dataset_id, match_id = row.get(dataset_key), row.get(match_key)
-            if dataset_id is None or match_id is None:
-                raise ValueError(f"Bundled query '{name}' returned a null merge key.")
-            key = (str(dataset_id), str(match_id))
-            target = keyed.setdefault(key, {"dataset_id": key[0], "match_id": key[1]})
-            payload = {
-                str(column): value for column, value in row.items()
-                if column not in {dataset_key, match_key}
-            }
-            target.setdefault(name, []).append(payload)
+        if query_key_flags[index - 1]:
+            for row in rows:
+                lower_keys = {str(key).casefold(): key for key in row}
+                dataset_key = lower_keys.get("dataset_id")
+                match_key = lower_keys.get("match_id")
+                if dataset_key is None or match_key is None:
+                    raise ValueError(
+                        f"Bundled query '{name}' declared match keys but returned neither dataset_id nor match_id."
+                    )
+                dataset_id, match_id = row.get(dataset_key), row.get(match_key)
+                if dataset_id is None or match_id is None:
+                    raise ValueError(f"Bundled query '{name}' returned a null merge key.")
+                key = (str(dataset_id), str(match_id))
+                target = keyed.setdefault(key, {"dataset_id": key[0], "match_id": key[1]})
+                payload = {
+                    str(column): value for column, value in row.items()
+                    if column not in {dataset_key, match_key}
+                }
+                target.setdefault(name, []).append(payload)
+
+    if all_keyed:
+        result_rows = [keyed[key] for key in sorted(keyed)]
+        bundle_mode = "keyed"
+    else:
+        # Preserve query boundaries. Combining unrelated aggregates positionally
+        # would imply a relationship the SQL did not establish.
+        result_rows = [
+            {"_query_name": item["name"], **row}
+            for item in query_results
+            for row in item["rows"]
+        ]
+        bundle_mode = "independent"
 
     return {
         "sql": json.dumps([item["sql"] for item in query_results], ensure_ascii=False),
-        "rows": [keyed[key] for key in sorted(keyed)],
+        "rows": result_rows,
         "query_results": query_results,
+        "bundle_mode": bundle_mode,
         "execution_seconds": round(total_seconds, 3),
         "dataset_scope": dataset_scope,
         "query_plan": plan,
         "repair_attempts": sum(int(item.get("repair_attempts") or 0) for item in query_results),
     }
+
+
+_PLAYER_METRIC_PHRASES = {
+    "batter_runs": "batting runs",
+    "bowler_wickets": "bowler-credited wickets",
+    "matches_played": "distinct matches played",
+    "strike_rate": "batting strike rate",
+    "economy_rate": "bowling economy rate",
+}
+
+
+def _player_candidate_for_reply(reply: str, candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Resolve a short clarification answer only against the offered candidates."""
+    from backend.entities.resolver import normalize_key
+
+    answer = normalize_key(reply)
+    if not answer:
+        return None
+    matching: list[dict[str, Any]] = []
+    for candidate in candidates:
+        labels = [
+            candidate.get("canonical_name"),
+            *(candidate.get("scorecard_labels") or []),
+            *(candidate.get("matched_aliases") or []),
+        ]
+        if answer in {normalize_key(str(label)) for label in labels if label}:
+            matching.append(candidate)
+    return matching[0] if len(matching) == 1 else None
+
+
+def _previous_player_metric(history: list[dict[str, Any]], before_index: int) -> str | None:
+    """Recover only the metric from the immediately relevant successful player answer."""
+    supported = set(_PLAYER_METRIC_PHRASES)
+    for item in reversed(history[:before_index]):
+        if item.get("role") != "assistant" or not item.get("sql") or not item.get("rows"):
+            continue
+        plan = item.get("query_plan") or {}
+        if plan.get("route") != "sql" and plan.get("route") != "hybrid":
+            continue
+        operation = plan.get("operation")
+        if plan.get("entity_type") != "player" and operation not in {
+            "player_runs", "player_wickets", "player_matches", "player_strike_rate", "player_economy_rate",
+        }:
+            continue
+        metric = plan.get("metric")
+        if metric in supported:
+            return str(metric)
+        columns = {str(key).casefold() for row in item["rows"][:3] for key in row}
+        sql = str(item.get("sql") or "").casefold()
+        if "total_wickets" in columns or "sum(bowler_wickets)" in sql:
+            return "bowler_wickets"
+        if "total_runs" in columns or "sum(batter_runs)" in sql:
+            return "batter_runs"
+        if "matches_played" in columns or "count(distinct" in sql:
+            return "matches_played"
+        if "strike_rate" in columns or "strike_rate" in sql:
+            return "strike_rate"
+        if "economy_rate" in columns or "economy_rate" in sql:
+            return "economy_rate"
+    return None
+
+
+def _explicit_metric_in_question(question: str) -> bool:
+    return bool(re.search(
+        r"\b(runs?|scor(?:e|ed|ing)|wickets?|matches|games|appearances|strike rate|economy(?: rate)?)\b",
+        question, re.I,
+    ))
 
 
 def _run_chat_impl(
@@ -967,22 +1120,96 @@ def _run_chat_impl(
     )
 
     # A direct short reply to a planner clarification is a constraint value,
-    # not a new standalone question. Only reuse the immediately preceding user
-    # request and only when the reply resolves a live competition name.
+    # not a new standalone question. Resolve it only against the candidates the
+    # assistant just offered, and reconstruct the clarified request without
+    # carrying unrelated entities or scope from older turns.
     planning_question = question
+    clarification_player_hint: dict[str, Any] | None = None
+    clarification_metric: str | None = None
+    available_competitions = sorted({
+        str(value) for dataset in datasets for value in dataset.get("competitions", [])
+    })
+    player_followup = _resolve_player_metric_followup(
+        question, history, available_competitions,
+    )
+    followup_player_hint = None
+    inherited_followup_competition = None
+    if player_followup:
+        planning_question = player_followup["resolved_question"]
+        followup_player_hint = player_followup["player_hint"]
+        inherited_followup_competition = player_followup["inherited_competition"]
+        logger.info(
+            "PLAYER_METRIC_FOLLOWUP_RESOLVED original=%r rewritten=%r player=%s competition=%s",
+            question, planning_question,
+            followup_player_hint.get("canonical_name"), inherited_followup_competition,
+        )
     if history and len(question.split()) <= 4:
         from backend.entities.resolver import resolve_competition
-        answer = next((item for item in reversed(history) if item.get("role") == "assistant"), None)
-        previous = next((item for item in reversed(history) if item.get("role") == "user"), None)
-        competition = resolve_competition(question, [
-            str(value) for dataset in datasets for value in dataset.get("competitions", [])
-        ])
-        if answer and previous and competition and (answer.get("query_plan") or {}).get("operation") == "clarification":
-            planning_question = f"{previous.get('content', '').strip()} in {competition}"
-            logger.info("CLARIFICATION_VALUE_RESOLVED original=%r rewritten=%r", question, planning_question)
+        answer_index = next((
+            index for index in range(len(history) - 1, -1, -1)
+            if history[index].get("role") == "assistant"
+            and (history[index].get("query_plan") or {}).get("operation") == "clarification"
+        ), None)
+        if answer_index is not None:
+            clarification = history[answer_index]
+            previous_index = next((
+                index for index in range(answer_index - 1, -1, -1)
+                if history[index].get("role") == "user"
+            ), None)
+            previous = history[previous_index] if previous_index is not None else None
+            clarification_plan = clarification.get("query_plan") or {}
+            clarification_filters = clarification_plan.get("filters") or {}
+            candidates = clarification_filters.get("player_candidates") or []
+            chosen_player = (
+                _player_candidate_for_reply(question, candidates)
+                if isinstance(candidates, list) else None
+            )
+            if chosen_player and previous:
+                source_question = str(
+                    clarification_filters.get("clarification_source_question")
+                    or previous.get("content") or ""
+                ).strip()
+                ambiguous_text = str(clarification_filters.get("clarification_player_text") or "").strip()
+                canonical = str(chosen_player.get("canonical_name") or "").strip()
+                if ambiguous_text and canonical:
+                    pattern = r"(?<!\w)" + re.escape(ambiguous_text) + r"(?!\w)"
+                    source_question = re.sub(pattern, canonical, source_question, flags=re.I)
+                if canonical:
+                    planning_question = source_question or f"Player: {canonical}"
+                    if not _explicit_metric_in_question(planning_question) and previous_index is not None:
+                        clarification_metric = _previous_player_metric(history, previous_index)
+                        if clarification_metric:
+                            planning_question += (
+                                "; requested statistic: "
+                                + _PLAYER_METRIC_PHRASES[clarification_metric]
+                            )
+                    clarification_player_hint = {
+                        "canonical_name": canonical,
+                        "person_id": chosen_player.get("person_id"),
+                        "scorecard_labels": chosen_player.get("scorecard_labels") or [canonical],
+                        "matched_text": canonical,
+                        "matched_by": "clarification_candidate",
+                        "confidence": 1.0,
+                        "provenance": clarification_filters.get("identity_provenance"),
+                    }
+                    logger.info(
+                        "CLARIFICATION_PLAYER_RESOLVED original=%r rewritten=%r metric=%s",
+                        question, planning_question, clarification_metric,
+                    )
+            if not clarification_player_hint and previous:
+                competition = resolve_competition(question, [
+                    str(value) for dataset in datasets for value in dataset.get("competitions", [])
+                ])
+                if competition:
+                    planning_question = f"{previous.get('content', '').strip()} in {competition}"
+                    logger.info("CLARIFICATION_VALUE_RESOLVED original=%r rewritten=%r", question, planning_question)
 
     from backend.entities.resolver import extract_player_from_question
-    player_hint = extract_player_from_question(planning_question, resolved_scope)
+    player_hint = (
+        followup_player_hint
+        or clarification_player_hint
+        or extract_player_from_question(planning_question, resolved_scope)
+    )
     if player_hint and player_hint.get("matched_text") and player_hint.get("canonical_name"):
         planning_question = re.sub(
             re.escape(str(player_hint["matched_text"])),
@@ -995,6 +1222,7 @@ def _run_chat_impl(
     # planner remains only as a local-model resilience fallback, so new question
     # shapes are not silently coerced into a nearby hand-written operation.
     plan_started = time.perf_counter()
+    planner_history = [] if clarification_player_hint else history
     if player_hint and player_hint.get("ambiguous"):
         from backend.query.models import QueryPlan
         candidates = player_hint.get("candidates") or []
@@ -1014,23 +1242,37 @@ def _run_chat_impl(
             ),
             confidence=1.0,
             parser="cricsheet_people_register",
-            filters={"player_candidates": candidates, "entity_resolution": player_hint.get("matched_by")},
+            filters={
+                "player_candidates": candidates,
+                "entity_resolution": player_hint.get("matched_by"),
+                "clarification_source_question": planning_question,
+                "clarification_player_text": player_hint.get("matched_text"),
+                "identity_provenance": player_hint.get("provenance"),
+            },
             execution_mode="identity_resolution",
             tool_action="clarify",
         )
     else:
         plan_obj = build_tool_plan(
             planning_question,
-            history=history,
+            history=planner_history,
             dataset_scope=resolved_scope,
             has_tables=has_tables,
             has_documents=has_documents,
             player_hint=player_hint,
         )
+        if clarification_metric and plan_obj and (
+            plan_obj.route != "sql" or plan_obj.planner_queries
+        ):
+            logger.info(
+                "CLARIFICATION_PLAN_REQUIRES_SINGLE_PLAYER_METRIC route=%s bundled=%s",
+                plan_obj.route, bool(plan_obj.planner_queries),
+            )
+            plan_obj = None
         if plan_obj is None:
             plan_obj = build_query_plan(
                 planning_question,
-                history,
+                planner_history,
                 has_documents=has_documents,
                 has_tables=has_tables,
                 use_llm_fallback=True,
@@ -1040,6 +1282,16 @@ def _run_chat_impl(
     if planning_question != question:
         plan_obj.original_question = question
         plan_obj.resolved_question = planning_question
+    if clarification_player_hint:
+        plan_obj.context_used = True
+        plan_obj.slot_sources["entity"] = "clarification_reply"
+        if clarification_metric:
+            plan_obj.slot_sources["metric"] = "conversation"
+    if followup_player_hint:
+        plan_obj.context_used = True
+        plan_obj.slot_sources["entity"] = "recent_sql_result"
+        if inherited_followup_competition:
+            plan_obj.slot_sources["competition"] = "recent_sql_result"
     plan = plan_obj.to_dict()
     resolved_question = plan_obj.resolved_question
     log_event(

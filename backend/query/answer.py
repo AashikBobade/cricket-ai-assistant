@@ -119,7 +119,79 @@ def format_sql_answer(plan: dict[str, Any], sql_result: dict[str, Any]) -> str:
     scope_text = _scope_phrase(plan, sql_result)
     qualifier_text = f" ({scope_text})" if scope_text else ""
 
+    query_results = sql_result.get("query_results") or []
+    if len(query_results) > 1:
+        if sql_result.get("bundle_mode") == "keyed" and rows:
+            sections: list[str] = []
+            for fixture_index, grouped_row in enumerate(rows, start=1):
+                fixture: dict[str, Any] | None = None
+                for query in query_results:
+                    payloads = grouped_row.get(query.get("name")) or []
+                    fixture = next((
+                        payload for payload in payloads
+                        if isinstance(payload, dict)
+                        and {"team1", "team2"}.issubset(payload)
+                    ), None)
+                    if fixture:
+                        break
+                if fixture:
+                    date = str(fixture.get("match_date") or "date unavailable")[:10]
+                    heading = f"### {fixture['team1']} vs {fixture['team2']} — {date}"
+                    if fixture.get("winner"):
+                        heading += f" ({fixture['winner']} won)"
+                else:
+                    heading = f"### Fixture {fixture_index}"
+
+                details = [heading]
+                for query in query_results:
+                    payloads = grouped_row.get(query.get("name")) or []
+                    if not payloads:
+                        continue
+                    visible_rows = [
+                        {
+                            key: value for key, value in payload.items()
+                            if str(key).casefold() not in {"dataset_id", "match_id"}
+                        }
+                        for payload in payloads
+                        if isinstance(payload, dict)
+                        and not {"team1", "team2"}.issubset(payload)
+                    ]
+                    if visible_rows:
+                        title = str(query.get("purpose") or query.get("name") or "Result").strip()
+                        details.append(f"**{title}**\n\n{_markdown_table(visible_rows)}")
+                sections.append("\n\n".join(details))
+            return "\n\n".join(sections)
+
+        sections: list[str] = []
+        for query in query_results:
+            title = str(query.get("purpose") or query.get("name") or "Query result").strip()
+            result_rows = query.get("rows") or []
+            if not result_rows:
+                body = "No matching rows were returned."
+            elif len(result_rows) == 1 and {"team1", "team2", "winner"}.issubset(result_rows[0]):
+                fixture = result_rows[0]
+                date = str(fixture.get("match_date") or "date unavailable")[:10]
+                winner = fixture.get("winner")
+                body = (
+                    f"**{fixture['team1']} vs {fixture['team2']}** on **{date}**; "
+                    + (f"**{winner}** won." if winner else "the imported record has no winner.")
+                )
+            else:
+                visible_rows = [
+                    {
+                        key: value for key, value in row.items()
+                        if str(key).casefold() not in {"dataset_id", "match_id", "_query_name"}
+                    }
+                    for row in result_rows
+                ]
+                body = _markdown_table(visible_rows)
+            sections.append(f"### {title}\n\n{body}")
+        return "\n\n".join(sections)
+
     if not rows:
+        match_date = (plan.get("filters") or {}).get("match_date")
+        if match_date:
+            return f"No matching records were found for **{match_date}**{qualifier_text}. The query ran successfully but returned no rows."
         return f"No matching records were found{qualifier_text}. The query ran successfully but returned no rows."
 
     first = rows[0]
@@ -137,6 +209,16 @@ def format_sql_answer(plan: dict[str, Any], sql_result: dict[str, Any]) -> str:
             if value is None:
                 return f"No bowler-credited wicket records were found for **{plan['entity']}**{qualifier_text}."
             return f"**{plan['entity']}** has taken **{_fmt(value)} bowler-credited wickets**{qualifier_text}."
+        if "economy_rate" in first:
+            value = first.get("economy_rate")
+            if value is None:
+                return f"No bowling economy-rate record was found for **{plan['entity']}**{qualifier_text}."
+            return f"**{plan['entity']}** has a bowling economy rate of **{_fmt(value)}** runs per over{qualifier_text}."
+        if "strike_rate" in first:
+            value = first.get("strike_rate")
+            if value is None:
+                return f"No batting strike-rate record was found for **{plan['entity']}**{qualifier_text}."
+            return f"**{plan['entity']}** has a batting strike rate of **{_fmt(value)}** runs per 100 balls{qualifier_text}."
 
     if operation == "rank_players":
         rank = int(plan.get("rank") or 1)
@@ -195,6 +277,35 @@ def format_sql_answer(plan: dict[str, Any], sql_result: dict[str, Any]) -> str:
         return (
             f"The latest recorded match{qualifier_text} was **{first['team1']} vs {first['team2']}** "
             f"on **{date}**. The imported record has no winner."
+        )
+
+    is_head_to_head = operation == "head_to_head" or bool(
+        (plan.get("filters") or {}).get("matchup_teams")
+    )
+    if is_head_to_head and {"team1", "team2", "winner"}.issubset(first):
+        if len(rows) == 1:
+            date = str(first.get("match_date") or "date unavailable")[:10]
+            winner = first.get("winner")
+            if winner:
+                return (
+                    f"In the recorded **{first['team1']} vs {first['team2']}** fixture on **{date}**"
+                    f"{qualifier_text}, **{winner}** won."
+                )
+            return (
+                f"The recorded **{first['team1']} vs {first['team2']}** fixture on **{date}**"
+                f"{qualifier_text} has no winner recorded."
+            )
+        return (
+            f"I found **{len(rows)} recorded head-to-head fixtures**{qualifier_text}. "
+            "Here are the results in the imported data:\n\n"
+            + _markdown_table([
+                {
+                    key: row.get(key)
+                    for key in ("match_date", "team1", "team2", "winner", "competition", "season")
+                    if key in row
+                }
+                for row in rows
+            ])
         )
 
     if operation == "team_win_rate" and "team" in first and "win_percentage" in first:

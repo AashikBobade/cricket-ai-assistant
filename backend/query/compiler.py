@@ -95,6 +95,9 @@ def _filters(plan: dict[str, Any], table_alias: str = "", source: str = "deliver
         # Match filters are denormalized onto delivery rows during Cricsheet
         # ingestion, so the compiler never needs an analytics-time table join.
         clauses.append(format_predicate)
+    match_date = (plan.get("filters") or {}).get("match_date")
+    if source == "matches" and match_date:
+        clauses.append(f"CAST({prefix}match_date AS DATE) = DATE {_literal(match_date)}")
     return " AND ".join(clauses)
 
 
@@ -239,6 +242,24 @@ def compile_query_plan(plan: dict[str, Any]) -> str | None:
 
     if operation == "match_count":
         return f"SELECT COUNT(*) AS total_matches FROM matches WHERE {_where(plan, source='matches')}"
+
+    if operation == "head_to_head":
+        teams = (plan.get("filters") or {}).get("matchup_teams") or []
+        if not isinstance(teams, list) or len(teams) != 2 or not all(str(team).strip() for team in teams):
+            return None
+        first, second = (str(team).strip() for team in teams)
+        first_match = _like(first)
+        second_match = _like(second)
+        pairing = (
+            f"((team1 {first_match} AND team2 {second_match}) OR "
+            f"(team1 {second_match} AND team2 {first_match}))"
+        )
+        where = _where(plan, source="matches")
+        return (
+            "SELECT match_id, match_date, team1, team2, winner, competition, season "
+            f"FROM matches WHERE {pairing} AND {where} "
+            "ORDER BY CAST(match_date AS DATE) ASC NULLS LAST, match_id ASC"
+        )
 
     if operation == "latest_match":
         where = _where(plan, source="matches")
