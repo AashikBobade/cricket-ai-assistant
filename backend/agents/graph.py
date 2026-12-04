@@ -889,6 +889,7 @@ def _run_planner_query_bundle(
             "metric": None,
             "planner_sql": sql,
             "planner_queries": [],
+            "requires_match_keys": True,
         })
         if "from matches" in sql.casefold():
             single_plan["entity_type"] = None

@@ -343,13 +343,16 @@ Never filter WHERE is_wicket = FALSE when calculating batter runs.
 For balls faced use SUM(balls_faced), not COUNT(*). For wickets use SUM(bowler_wickets).
 A question asking standard overs in T20/ODI is a playing-conditions fact, not an SQL query.
 Never generate SQL to answer greetings, capability questions or standard format-rule questions.
+When query_plan.requires_match_keys is true, project dataset_id and match_id in every SELECT;
+for aggregate queries, include both columns in GROUP BY so the result can be safely merged.
 
 {CRICKET_SEMANTICS}
 
 For an LLM tool-planner repair, treat the supplied planner SQL and error as the exact failed
 attempt. Repair that query against the live schema. If the structured plan contains a resolved
-player entity, filter on that exact scorecard label (use batter for batting metrics and bowler
-for bowling metrics). Do not replace a failed player filter with the natural-language display name.
+player_person_id, filter using the role-appropriate stable ID column (batter_person_id for runs,
+bowler_person_id for wickets). Never weaken that filter into a display-name OR condition. Use the
+resolved source label only when no stable ID is available.
 
 {GENERIC_ANALYTICS_GUIDANCE}
 
@@ -413,6 +416,7 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
     for group in tree.find_all(exp.Group):
         if any(isinstance(node, exp.AggFunc) for node in group.walk()):
             raise ValueError("GROUP BY cannot contain an aggregate expression.")
+        _reject_aggregate_group_ordinals(group)
 
     for function in tree.find_all(exp.Func):
         function_name = (
@@ -494,6 +498,9 @@ def validate_sql(sql: str, question: str | None = None, query_plan: dict[str, An
     if question and is_tool_plan:
         _validate_tool_metric_semantics(tree, question, query_plan or {})
 
+    if query_plan and query_plan.get("requires_match_keys"):
+        _validate_match_key_result_shape(tree)
+
     if query_plan:
         _validate_plan_semantics(sql, query_plan)
 
@@ -547,6 +554,24 @@ def _validate_tool_metric_semantics(
     if wants_match_count and "deliveries" in normalized and "count(distinct" not in normalized:
         raise ValueError("Match counts using delivery rows must use COUNT(DISTINCT match_id).")
 
+    # A scalar request such as a career total must not be silently converted to
+    # per-match/per-season rows just to satisfy an incidental GROUP BY emitted
+    # by the model. Breakdowns are permitted when the user asks for that grain.
+    if aggregates and not _requests_grouped_breakdown(intent):
+        grouped_dimensions = _grouped_column_names(tree)
+        if ranking:
+            ranked_column = "bowler" if wants_wickets else "batter" if wants_runs else None
+            allowed = {ranked_column} if ranked_column else set()
+            unexpected = grouped_dimensions - allowed
+        else:
+            unexpected = grouped_dimensions
+        if unexpected:
+            rendered = ", ".join(sorted(unexpected))
+            raise ValueError(
+                "Planner SQL groups the result by unrequested dimensions: "
+                f"{rendered}. Remove unrequested grouping dimensions."
+            )
+
     entity = str(plan.get("entity") or "").strip()
     filters = plan.get("filters") or {}
     person_id = filters.get("player_person_id")
@@ -557,7 +582,7 @@ def _validate_tool_metric_semantics(
                 ["batter_person_id"] if wants_runs else
                 ["batter_person_id", "bowler_person_id"]
             )
-            if not any(_has_identity_literal(tree, column, str(person_id)) for column in player_columns):
+            if not any(_has_identity_guarantee(tree, column, str(person_id)) for column in player_columns):
                 raise ValueError("Planner SQL omitted the resolved stable player identity filter.")
         else:
             if normalize_sql_name(entity) not in normalize_sql_name(normalized):
@@ -577,6 +602,270 @@ def _has_identity_literal(tree: exp.Expression, column_name: str, person_id: str
                 if isinstance(literal, exp.Literal) and str(literal.this).casefold() == expected:
                     return True
     return False
+
+
+def _has_identity_guarantee(tree: exp.Expression, column_name: str, person_id: str) -> bool:
+    """Require the sourced ID on every boolean path to a deliveries scan.
+
+    A textual equality anywhere in the SQL is insufficient: ``label = 'X' OR
+    person_id = 'id' AND dataset_id = ...`` admits every label match because AND
+    binds more tightly than OR. Here OR requires both branches to guarantee the
+    ID, while an ID predicate in either side of AND is sufficient.
+    """
+    scans = []
+    for select in tree.find_all(exp.Select):
+        from_clause = select.args.get("from_")
+        source = from_clause.this if from_clause is not None else None
+        if isinstance(source, exp.Table) and source.name.casefold() == "deliveries":
+            scans.append(select)
+    if not scans:
+        return False
+    return all(
+        select.args.get("where") is not None
+        and _predicate_guarantees_identity(
+            select.args["where"].this, column_name, person_id,
+        )
+        for select in scans
+    )
+
+
+def _predicate_guarantees_identity(
+    predicate: exp.Expression, column_name: str | tuple[str, ...], person_id: str,
+) -> bool:
+    if isinstance(predicate, exp.Paren):
+        return _predicate_guarantees_identity(predicate.this, column_name, person_id)
+    if isinstance(predicate, exp.And):
+        return (
+            _predicate_guarantees_identity(predicate.this, column_name, person_id)
+            or _predicate_guarantees_identity(predicate.expression, column_name, person_id)
+        )
+    if isinstance(predicate, exp.Or):
+        return (
+            _predicate_guarantees_identity(predicate.this, column_name, person_id)
+            and _predicate_guarantees_identity(predicate.expression, column_name, person_id)
+        )
+    if not isinstance(predicate, exp.EQ):
+        return False
+    expected = str(person_id).casefold()
+    accepted_columns = (
+        {column_name.casefold()} if isinstance(column_name, str)
+        else {name.casefold() for name in column_name}
+    )
+    for column, literal in ((predicate.this, predicate.expression), (predicate.expression, predicate.this)):
+        if (
+            isinstance(column, exp.Column)
+            and column.name.casefold() in accepted_columns
+            and isinstance(literal, exp.Literal)
+            and str(literal.this).casefold() == expected
+        ):
+            return True
+    return False
+
+
+def _enforce_resolved_player_identity(
+    sql: str, question: str, plan: dict[str, Any],
+) -> str:
+    """Add the sourced player ID as a mandatory predicate on delivery scans.
+
+    Model-generated filters are suggestions. The resolved identity in the
+    orchestration plan is authoritative, so AND it onto every delivery scan
+    before validating/executing the SQL. This also makes a label OR branch safe.
+    """
+    person_id = (plan.get("filters") or {}).get("player_person_id")
+    if (
+        plan.get("execution_mode") != "llm_tool_planner"
+        or plan.get("entity_type") != "player"
+        or not person_id
+    ):
+        return sql
+
+    intent = question.casefold()
+    if "wicket" in intent:
+        identity_columns = ("bowler_person_id",)
+    elif re.search(r"\b(run|runs|score|scored|scorer|strike rate|boundary|boundaries|four|fours|six|sixes)\b", intent):
+        identity_columns = ("batter_person_id",)
+    else:
+        identity_columns = ("batter_person_id", "bowler_person_id")
+
+    tree = sqlglot.parse_one(sql, read="duckdb")
+    changed = False
+    for select in tree.find_all(exp.Select):
+        from_clause = select.args.get("from_")
+        source = from_clause.this if from_clause is not None else None
+        if not isinstance(source, exp.Table) or source.name.casefold() != "deliveries":
+            continue
+        where = select.args.get("where")
+        if where is not None and _predicate_guarantees_identity(
+            where.this, identity_columns, str(person_id),
+        ):
+            continue
+
+        table_alias = source.alias_or_name
+        predicates = [
+            exp.EQ(
+                this=exp.column(column, table=table_alias),
+                expression=exp.Literal.string(str(person_id)),
+            )
+            for column in identity_columns
+        ]
+        identity_predicate = predicates[0]
+        for predicate in predicates[1:]:
+            identity_predicate = exp.Paren(
+                this=exp.Or(this=identity_predicate, expression=predicate),
+            )
+        if where is None:
+            select.set("where", exp.Where(this=identity_predicate))
+        else:
+            select.set("where", exp.Where(
+                this=exp.And(
+                    this=exp.Paren(this=where.this.copy()),
+                    expression=identity_predicate,
+                ),
+            ))
+        changed = True
+
+    if changed:
+        logger.info("SQL_RESOLVED_PLAYER_ID_ENFORCED person_id=%s", person_id)
+        return tree.sql(dialect="duckdb")
+    return sql
+
+
+def _requests_grouped_breakdown(question: str) -> bool:
+    return bool(re.search(
+        r"\b(?:by|per|each|every|across)\s+(?:the\s+)?"
+        r"(?:dataset|competition|tournament|season|year|match|game|format|stage|innings|team|bowler|batter)\b"
+        r"|\b(?:breakdown|trend|over time)\b",
+        question,
+    ))
+
+
+def _grouped_column_names(tree: exp.Expression) -> set[str]:
+    columns: set[str] = set()
+    for group in tree.find_all(exp.Group):
+        select = group.parent if isinstance(group.parent, exp.Select) else None
+        for grouped in group.expressions:
+            if isinstance(grouped, exp.Literal) and not grouped.is_string and str(grouped.this).isdigit():
+                position = int(grouped.this) - 1
+                if select is None or not 0 <= position < len(select.expressions):
+                    columns.add("__invalid_group_ordinal__")
+                    continue
+                projection = select.expressions[position]
+                projection = projection.this if isinstance(projection, exp.Alias) else projection
+                projected_columns = [column.name.casefold() for column in projection.find_all(exp.Column)]
+                columns.update(projected_columns or {"__aggregate_projection__"})
+            else:
+                columns.update(column.name.casefold() for column in grouped.find_all(exp.Column))
+    return columns
+
+
+def _reject_aggregate_group_ordinals(group: exp.Group) -> None:
+    """Catch positional GROUP BY references that resolve to aggregate SELECTs."""
+    select = group.parent if isinstance(group.parent, exp.Select) else None
+    if select is None:
+        return
+    for grouped in group.expressions:
+        if not isinstance(grouped, exp.Literal) or grouped.is_string or not str(grouped.this).isdigit():
+            continue
+        position = int(grouped.this) - 1
+        if 0 <= position < len(select.expressions):
+            if any(True for _ in select.expressions[position].find_all(exp.AggFunc)):
+                raise ValueError("GROUP BY ordinal cannot refer to an aggregate SELECT expression.")
+
+
+def _remove_aggregate_group_ordinals(sql: str, plan: dict[str, Any]) -> str:
+    """Remove invalid positional grouping of aggregate projections before execution."""
+    if plan.get("execution_mode") != "llm_tool_planner":
+        return sql
+    tree = sqlglot.parse_one(sql, read="duckdb")
+    changed = False
+    for select in tree.find_all(exp.Select):
+        group = select.args.get("group")
+        if group is None:
+            continue
+        remaining: list[exp.Expression] = []
+        removed = False
+        for grouped in group.expressions:
+            if isinstance(grouped, exp.Literal) and not grouped.is_string and str(grouped.this).isdigit():
+                position = int(grouped.this) - 1
+                if 0 <= position < len(select.expressions):
+                    projection = select.expressions[position]
+                    if any(True for _ in projection.find_all(exp.AggFunc)):
+                        removed = True
+                        continue
+            remaining.append(grouped)
+        if removed:
+            if remaining:
+                group.set("expressions", remaining)
+            else:
+                select.set("group", None)
+            changed = True
+    if changed:
+        logger.info("SQL_AGGREGATE_GROUP_ORDINAL_REMOVED")
+        return tree.sql(dialect="duckdb")
+    return sql
+
+
+def _validate_match_key_result_shape(tree: exp.Expression) -> None:
+    """Require bundle queries to project stable keys at the requested grain."""
+    selects = _result_selects(tree)
+    if not selects:
+        raise ValueError("A keyed bundle query must be a SELECT statement.")
+    for select in selects:
+        projected: set[str] = set()
+        for projection in select.expressions:
+            column = projection.this if isinstance(projection, exp.Alias) else projection
+            alias = projection.alias_or_name.casefold()
+            if isinstance(column, exp.Column) and column.name.casefold() == alias:
+                projected.add(alias)
+        missing = {"dataset_id", "match_id"} - projected
+        if missing:
+            raise ValueError(
+                "A keyed bundle query must select dataset_id and match_id; "
+                f"missing {', '.join(sorted(missing))}."
+            )
+        if any(True for _ in select.find_all(exp.AggFunc)):
+            group = select.args.get("group")
+            grouped = {
+                column.name.casefold()
+                for column in (group.find_all(exp.Column) if group is not None else [])
+            }
+            if not {"dataset_id", "match_id"}.issubset(grouped):
+                raise ValueError("An aggregate keyed bundle query must group by dataset_id and match_id.")
+
+
+def _result_selects(tree: exp.Expression) -> list[exp.Select]:
+    """Return output SELECTs while leaving helper CTE projections unconstrained."""
+    if isinstance(tree, exp.Select):
+        return [tree]
+    if isinstance(tree, (exp.Union, exp.Intersect, exp.Except)):
+        return _result_selects(tree.this) + _result_selects(tree.expression)
+    if isinstance(tree, (exp.Subquery, exp.Paren)):
+        return _result_selects(tree.this)
+    return []
+
+
+def _validate_tool_result_shape(
+    sql: str, question: str, plan: dict[str, Any], rows: list[dict[str, Any]],
+) -> None:
+    if plan.get("execution_mode") != "llm_tool_planner":
+        return
+    if plan.get("requires_match_keys"):
+        for row in rows:
+            keys = {str(key).casefold(): value for key, value in row.items()}
+            if keys.get("dataset_id") is None or keys.get("match_id") is None:
+                raise ValueError("A keyed bundle query returned a missing or null dataset_id/match_id key.")
+    tree = sqlglot.parse_one(sql, read="duckdb")
+    has_aggregate = any(True for _ in tree.find_all(exp.AggFunc))
+    intent = re.sub(r"\s+", " ", question.casefold())
+    ranking = bool(re.search(r"\b(most|highest|top|leading)\b", intent))
+    if (
+        has_aggregate and len(rows) > 1 and not ranking
+        and not _requests_grouped_breakdown(intent)
+    ):
+        raise ValueError(
+            "The aggregate returned multiple rows for a scalar question; "
+            "remove unrequested grouping or union branches."
+        )
 
 
 def _aggregate_result_is_empty(sql: str, rows: list[dict[str, Any]]) -> bool:
@@ -756,9 +1045,12 @@ def run_nl2sql(
     last_error: Exception | None = None
     for attempt in range(attempts):
         try:
+            sql = _enforce_resolved_player_identity(sql, question, query_plan or {})
+            sql = _remove_aggregate_group_ordinals(sql, query_plan or {})
             safe_sql = validate_sql(sql, question=question, query_plan=query_plan)
             logger.info("SQL_VALIDATED request_id=%s attempt=%s", request_id, attempt + 1)
             rows, elapsed = dataset_store.execute_query(safe_sql, dataset_scope)
+            _validate_tool_result_shape(safe_sql, question, query_plan or {}, rows)
             if _aggregate_result_is_empty(safe_sql, rows):
                 raise ValueError("The aggregate returned no matching evidence; check resolved entities and filters.")
             logger.info(
@@ -776,17 +1068,22 @@ def run_nl2sql(
             }
         except Exception as exc:
             last_error = exc
-            logger.exception(
-                "SQL_ATTEMPT_FAILED request_id=%s attempt=%s",
-                request_id, attempt + 1,
-            )
             if attempt + 1 < attempts:
+                logger.info(
+                    "SQL_REPAIR_TRIGGERED request_id=%s attempt=%s error_type=%s error=%s",
+                    request_id, attempt + 1, type(exc).__name__, str(exc),
+                )
                 sql = generate_sql(
                     question, history, dataset_scope,
                     error_feedback=f"{exc}\nPrevious SQL (repair it, do not repeat it): {sql}",
                     query_plan=query_plan,
                 )
                 logger.info("SQL_REGENERATED request_id=%s\nSQL:\n%s", request_id, sql)
+            else:
+                logger.exception(
+                    "SQL_ATTEMPT_FAILED request_id=%s attempt=%s",
+                    request_id, attempt + 1,
+                )
 
     assert last_error is not None
     raise last_error

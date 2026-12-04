@@ -74,6 +74,34 @@ def test_tool_planner_accepts_join_free_keyed_query_bundle(monkeypatch):
     assert all("dataset_id" in item["sql"] and "match_id" in item["sql"] for item in plan.planner_queries)
 
 
+def test_tool_planner_promotes_single_query_array_to_regular_sql(monkeypatch):
+    from backend.query.tool_planner import build_tool_plan
+    import backend.query.tool_planner as tool_planner
+
+    monkeypatch.setattr(tool_planner, "chat", lambda *args, **kwargs: json.dumps({
+        "action": "sql",
+        "sql": None,
+        "sql_queries": [{
+            "name": "career total", "purpose": "Total runs for the resolved player",
+            "sql": "SELECT SUM(batter_runs) AS total_runs FROM deliveries WHERE batter_person_id = 'p1'",
+        }],
+        "reason": "One source is sufficient.",
+        "uses_context": False,
+    }))
+    monkeypatch.setattr(tool_planner.dataset_store, "schema_context", lambda scope: "deliveries")
+    monkeypatch.setattr(tool_planner.db, "list_documents", lambda workspace: [])
+    monkeypatch.setattr(tool_planner.db, "list_datasets", lambda: [])
+
+    plan = build_tool_plan(
+        "How many runs has the player scored in total?", history=[], dataset_scope="all",
+        has_tables=True, has_documents=False,
+    )
+
+    assert plan is not None
+    assert plan.planner_queries == []
+    assert "SUM(batter_runs)" in (plan.planner_sql or "")
+
+
 def test_tool_planner_uses_clarification_for_ambiguous_context(monkeypatch):
     from backend.query.tool_planner import build_tool_plan
     import backend.query.tool_planner as tool_planner
@@ -191,6 +219,178 @@ def test_tool_sql_uses_stable_player_id_without_requiring_display_label():
         },
     )
     assert "batter_person_id = 'person-123'" in safe
+
+
+def test_tool_execution_enforces_resolved_player_id_when_planner_omits_it(monkeypatch):
+    from backend.services import nl2sql
+
+    executed = []
+
+    def execute(sql, scope):
+        executed.append(sql)
+        return ([{"total_runs": 2334}], 0.01)
+
+    monkeypatch.setattr(nl2sql.dataset_store, "execute_query", execute)
+    result = nl2sql.run_nl2sql(
+        "How many runs has Sachin Tendulkar scored in IPL?",
+        dataset_scope="all",
+        query_plan={
+            "execution_mode": "llm_tool_planner", "operation": "tool_sql",
+            "entity_type": "player", "entity": "SR Tendulkar",
+            "filters": {"player_person_id": "d2c2b2d5"},
+        },
+        sql_override=(
+            "SELECT SUM(d.batter_runs) AS total_runs FROM deliveries d "
+            "WHERE d.batter = 'Sachin Tendulkar'"
+        ),
+    )
+
+    assert result["rows"] == [{"total_runs": 2334}]
+    assert "d.batter_person_id = 'd2c2b2d5'" in executed[0]
+
+
+def test_tool_execution_constrains_unsafe_name_or_with_resolved_id(monkeypatch):
+    from backend.services import nl2sql
+
+    executed = []
+
+    def execute(sql, scope):
+        executed.append(sql)
+        return ([{"total_runs": 2334}], 0.01)
+
+    monkeypatch.setattr(nl2sql.dataset_store, "execute_query", execute)
+    nl2sql.run_nl2sql(
+        "How many runs has Sachin Tendulkar scored in IPL?",
+        dataset_scope="all",
+        query_plan={
+            "execution_mode": "llm_tool_planner", "operation": "tool_sql",
+            "entity_type": "player", "entity": "SR Tendulkar",
+            "filters": {"player_person_id": "d2c2b2d5"},
+        },
+        sql_override=(
+            "SELECT SUM(d.batter_runs) AS total_runs FROM deliveries d "
+            "WHERE d.batter = 'SR Tendulkar' OR d.batter_person_id = 'd2c2b2d5' "
+            "AND d.dataset_id = 'ipl'"
+        ),
+    )
+
+    assert "AND d.batter_person_id = 'd2c2b2d5'" in executed[0]
+
+
+def test_tool_sql_rejects_identity_id_bypassed_by_or_label_match():
+    import pytest
+    from backend.services.nl2sql import validate_sql
+
+    with pytest.raises(ValueError, match="stable player identity filter"):
+        validate_sql(
+            "SELECT SUM(d.batter_runs) AS total_runs FROM deliveries d "
+            "WHERE d.batter = 'V Kohli' OR d.batter_person_id = 'person-123' "
+            "AND d.dataset_id = 'dataset-1'",
+            question="How many runs has the player scored in total?",
+            query_plan={
+                "execution_mode": "llm_tool_planner", "entity_type": "player",
+                "entity": "V Kohli", "filters": {"player_person_id": "person-123"},
+            },
+        )
+
+
+def test_tool_sql_rejects_unrequested_match_grain_for_player_total():
+    import pytest
+    from backend.services.nl2sql import validate_sql
+
+    with pytest.raises(ValueError, match="unrequested dimensions.*dataset_id, match_id"):
+        validate_sql(
+            "SELECT SUM(d.batter_runs) AS total_runs FROM deliveries d "
+            "WHERE d.batter_person_id = 'person-123' GROUP BY d.dataset_id, d.match_id",
+            question="How many runs has the player scored in total in IPL?",
+            query_plan={
+                "execution_mode": "llm_tool_planner", "entity_type": "player",
+                "entity": "V Kohli", "filters": {"player_person_id": "person-123"},
+            },
+        )
+
+
+def test_tool_sql_resolves_group_ordinal_to_selected_dimension():
+    import pytest
+    from backend.services.nl2sql import validate_sql
+
+    with pytest.raises(ValueError, match="unrequested dimensions: dataset_id"):
+        validate_sql(
+            "SELECT d.dataset_id, SUM(d.batter_runs) AS total_runs FROM deliveries d GROUP BY 1",
+            question="How many runs were scored in total?",
+            query_plan={"execution_mode": "llm_tool_planner"},
+        )
+
+
+def test_tool_sql_rejects_group_ordinal_pointing_to_aggregate():
+    import pytest
+    from backend.services.nl2sql import validate_sql
+
+    with pytest.raises(ValueError, match="GROUP BY ordinal cannot refer to an aggregate"):
+        validate_sql(
+            "SELECT SUM(batter_runs) AS total_runs FROM deliveries GROUP BY 1",
+            question="How many runs were scored in total?",
+            query_plan={"execution_mode": "llm_tool_planner"},
+        )
+
+
+def test_tool_execution_removes_invalid_aggregate_group_ordinal(monkeypatch):
+    from backend.services import nl2sql
+
+    executed = []
+
+    def execute(sql, scope):
+        executed.append(sql)
+        return ([{"total_runs": 38}], 0.01)
+
+    monkeypatch.setattr(nl2sql.dataset_store, "execute_query", execute)
+    result = nl2sql.run_nl2sql(
+        "How many runs has MS Dhoni scored in IPL?",
+        dataset_scope="all",
+        query_plan={
+            "execution_mode": "llm_tool_planner", "operation": "tool_sql",
+            "entity_type": "player", "entity": "MS Dhoni",
+            "filters": {"player_person_id": "player-dhoni"},
+        },
+        sql_override=(
+            "SELECT SUM(d.batter_runs) AS total_runs FROM deliveries d "
+            "WHERE d.batter = 'MS Dhoni' GROUP BY 1"
+        ),
+    )
+
+    assert result["rows"] == [{"total_runs": 38}]
+    assert "GROUP BY" not in executed[0].upper()
+    assert "d.batter_person_id = 'player-dhoni'" in executed[0]
+
+
+def test_tool_sql_allows_explicit_season_breakdown():
+    from backend.services.nl2sql import validate_sql
+
+    safe = validate_sql(
+        "SELECT season, SUM(batter_runs) AS total_runs FROM deliveries GROUP BY season",
+        question="How many runs were scored by season?",
+        query_plan={"execution_mode": "llm_tool_planner"},
+    )
+    assert "GROUP BY season" in safe
+
+
+def test_keyed_bundle_sql_requires_selected_match_keys_and_keyed_aggregate_grain():
+    import pytest
+    from backend.services.nl2sql import validate_sql
+
+    plan = {"execution_mode": "llm_tool_planner", "requires_match_keys": True}
+    with pytest.raises(ValueError, match="must select dataset_id and match_id"):
+        validate_sql(
+            "SELECT winner FROM matches",
+            question="Get match winner",
+            query_plan=plan,
+        )
+    with pytest.raises(ValueError, match="must group by dataset_id and match_id"):
+        validate_sql(
+            "SELECT dataset_id, match_id, SUM(batter_runs) AS runs FROM deliveries GROUP BY match_id",
+            question="Get runs per match",
+            query_plan=plan,
+        )
 
 
 def test_tool_sql_rejects_joins_even_when_match_count_is_distinct():
@@ -365,8 +565,11 @@ def test_tool_sql_rejects_aggregate_inside_group_by():
         )
 
 
-def test_tool_sql_repairs_once_after_execution_error(monkeypatch):
+def test_tool_sql_repairs_once_after_execution_error(monkeypatch, caplog):
+    import logging
     from backend.services import nl2sql
+
+    caplog.set_level(logging.INFO, logger="cricket.sql")
 
     generated = []
     queries = []
@@ -395,6 +598,40 @@ def test_tool_sql_repairs_once_after_execution_error(monkeypatch):
     assert result["repair_attempts"] == 1
     assert "binder error" in generated[0]
     assert len(queries) == 2
+    assert "SQL_REPAIR_TRIGGERED" in caplog.text
+    assert "SQL_ATTEMPT_FAILED" not in caplog.text
+
+
+def test_tool_sql_repairs_scalar_result_returning_multiple_rows(monkeypatch):
+    from backend.services import nl2sql
+
+    generated_feedback = []
+    executed = []
+
+    def generate(question, history, scope, error_feedback=None, query_plan=None):
+        generated_feedback.append(error_feedback)
+        return "SELECT SUM(batter_runs) AS total_runs FROM deliveries"
+
+    def execute(sql, scope):
+        executed.append(sql)
+        if len(executed) == 1:
+            return ([{"total_runs": 10}, {"total_runs": 20}], 0.01)
+        return ([{"total_runs": 30}], 0.01)
+
+    monkeypatch.setattr(nl2sql, "generate_sql", generate)
+    monkeypatch.setattr(nl2sql.dataset_store, "execute_query", execute)
+    monkeypatch.setattr(nl2sql, "validate_sql", lambda sql, **kwargs: sql)
+
+    result = nl2sql.run_nl2sql(
+        "How many runs were scored in total?", dataset_scope="all",
+        query_plan={"execution_mode": "llm_tool_planner"},
+        sql_override="SELECT SUM(batter_runs) AS total_runs FROM deliveries GROUP BY match_id",
+    )
+
+    assert result["rows"] == [{"total_runs": 30}]
+    assert result["repair_attempts"] == 1
+    assert "multiple rows for a scalar question" in generated_feedback[0]
+    assert len(executed) == 2
 
 
 def test_tool_plan_repair_uses_llm_after_legacy_compiler_declines(monkeypatch):

@@ -251,9 +251,11 @@ def test_planner_query_bundle_merges_by_dataset_and_match_ids(monkeypatch):
         },
     ]
     calls = []
+    plans = []
 
     def fake_run(question, **kwargs):
         calls.append((question, kwargs["sql_override"]))
+        plans.append(kwargs["query_plan"])
         return results[len(calls) - 1]
 
     monkeypatch.setattr(graph.nl2sql, "run_nl2sql", fake_run)
@@ -272,6 +274,7 @@ def test_planner_query_bundle_merges_by_dataset_and_match_ids(monkeypatch):
     )
 
     assert len(calls) == 2
+    assert all(plan["requires_match_keys"] is True for plan in plans)
     assert merged["rows"] == [{
         "dataset_id": "d1", "match_id": "m1",
         "match": [{"winner": "Team A"}], "batting": [{"runs": 42}],

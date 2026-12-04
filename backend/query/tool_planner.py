@@ -120,6 +120,9 @@ Rules:
 - If multiple prior entities could be meant, use clarify.
 - Do not ask for a season merely because the dataset spans multiple seasons when an all-record
   aggregate answers the question. Ask only when the requested scope or identity is ambiguous.
+- The default dataset scope includes all imported records. Do not ask the user to select a
+  competition just because a player appears in only one of several imported snapshots. For an
+  unscoped player aggregate, query the resolved player across the current dataset scope.
 - SQL must be one SELECT/CTE statement only; no markdown, comments, DDL/DML, filesystem/network functions, or external tables.
 - For a request that needs both matches and deliveries, return separate SQL queries in sql_queries;
   every query must use just one physical source table, return dataset_id and match_id, and be
@@ -247,7 +250,14 @@ LATEST QUESTION:
                 if not sql_item or not purpose:
                     return None
                 planner_queries.append({"name": name, "purpose": purpose, "sql": sql_item})
-            sql = None
+            if len(planner_queries) == 1:
+                # A one-source aggregate is an ordinary SQL request. Requiring
+                # match keys here used to turn scalar career totals into per-match
+                # output and caused the orchestration layer to reject correct rows.
+                sql = planner_queries[0]["sql"]
+                planner_queries = []
+            else:
+                sql = None
         else:
             sql = _clean_sql(payload.get("sql"))
         if not sql and not planner_queries:
